@@ -26,8 +26,8 @@ Sans cache:
 12 secondes 3.12
 
 2ème fois avec cache:
-7 seconde lint
-15 seconde 3.11
+6 seconde lint
+10 seconde 3.11
 12 seconde 3.12
 
 6 secondes se sont écoulées entre le déclenchement du pipeline et l'apparition de l'erreur. Cette valeur est importante, car plus ce délai est court, plus la détection de l'erreur est rapide, ce qui permet également de la résoudre plus rapidement.
@@ -38,7 +38,7 @@ Pour la partie A, plusieurs difficultés liées au développement ont été renc
 
 Pour la partie B, plusieurs difficultés liées au copier-coller du pipeline ont été rencontrées (problèmes d'indentation), ainsi que des problèmes liés à l'ajout du code mentionné précédemment (virgules manquantes, parenthèses mal placées, etc.), entraînant des erreurs lors de l'exécution. (Voir les captures d'écrans d'erreurs dans preuves/TP1/B/)
 
-Pour la partie C, beaucoup de difficultées au niveau de la syntaxe et au niveau de l'indentation du fichier yaml du ci.yml
+Pour la partie C, beaucoup de difficultées au niveau de la syntaxe et au niveau de l'indentation du fichier yaml du ci.yml, causant de nombreux erreurs de pipeline (Voir la capture d'ecran dans preuves/TP1/C/)
 
 ## Jour 2 – Build, versionnement et déploiement continu
 
