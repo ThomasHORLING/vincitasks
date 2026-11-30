@@ -26,8 +26,8 @@ Sans cache:
 12 secondes 3.12
 
 2ème fois avec cache:
-7 seconde lint
-15 seconde 3.11
+6 seconde lint
+10 seconde 3.11
 12 seconde 3.12
 
 6 secondes se sont écoulées entre le déclenchement du pipeline et l'apparition de l'erreur. Cette valeur est importante, car plus ce délai est court, plus la détection de l'erreur est rapide, ce qui permet également de la résoudre plus rapidement.
