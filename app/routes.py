@@ -17,7 +17,7 @@ def _to_dict(row):
 
 @bp.get("/health")
 def health():
-    return jsonify(status="ok", version=current_app.config["APP_VERSION"])
+    return jsonify(status="ko", version=current_app.config["APP_VERSION"])
 
 
 @bp.get("/tasks")
