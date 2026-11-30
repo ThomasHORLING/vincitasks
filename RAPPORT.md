@@ -38,7 +38,7 @@ Pour la partie A, plusieurs difficultés liées au développement ont été renc
 
 Pour la partie B, plusieurs difficultés liées au copier-coller du pipeline ont été rencontrées (problèmes d'indentation), ainsi que des problèmes liés à l'ajout du code mentionné précédemment (virgules manquantes, parenthèses mal placées, etc.), entraînant des erreurs lors de l'exécution. (Voir les captures d'écrans d'erreurs dans preuves/TP1/B/)
 
-Pour la partie C, beaucoup de difficultées au niveau de la syntaxe et au niveau de l'indentation du fichier yaml du ci.yml
+Pour la partie C, beaucoup de difficultées au niveau de la syntaxe et au niveau de l'indentation du fichier yaml du ci.yml, causant de nombreux erreurs de pipeline (Voir la capture d'ecran dans preuves/TP1/C/)
 
 ## Jour 2 – Build, versionnement et déploiement continu
 
