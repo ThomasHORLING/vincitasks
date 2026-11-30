@@ -1,8 +1,10 @@
+
 name: CI
 
 on:
   push:
     branches: [main]
+
   pull_request:
     branches: [main]
 
@@ -12,32 +14,44 @@ permissions:
 jobs:
   lint:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - run: pip install ruff
-      - run: ruff check .
-    
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Installation de Ruff
+        run: pip install ruff
+
+      - name: Vérification du code
+        run: ruff check .
+
   test:
     needs: lint
     runs-on: ubuntu-latest
+
     strategy:
       matrix:
-        python-version: ["3.11","3.12"]
+        python-version: ["3.11", "3.12"]
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-      - with:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Configuration Python
+        uses: actions/setup-python@v5
+        with:
           python-version: ${{ matrix.python-version }}
-      - run: pip install -r requirements-dev.txt
-      - run: pytest --junitxml=rapport-tests.xml
 
-      - name: "Archivage"
-      - if: always()
-      - uses: actions/upload-artifact@v4
-      - with:
-        - name: rapport-tests
-        - path: rapport-tests.xml
+      - name: Installation des dépendances
+        run: pip install -r requirements-dev.txt
 
+      - name: Exécution des tests
+        run: pytest --junitxml=rapport-tests.xml
 
-
-  
+      - name: Archivage du rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-tests-${{ matrix.python-version }}
+          path: rapport-tests.xml
+          if-no-files-found: warn
