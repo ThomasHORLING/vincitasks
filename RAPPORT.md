@@ -15,10 +15,20 @@ Dépôt : https://github.com/ThomasHORLING/vincitasks
 
 ![alt text](image.png)
 - Durée du pipeline avant / après cache :
-Avant:
-    - Total : 11 secondes
-    - Pip Install : 6 secondes
-Après
+Sans cache:
+8 seconde lint
+11 seconde 3.11
+13 secondes 3.12
+
+1ère fois avec cache:
+8 seconde lint
+11 secondes 3.11
+12 secondes 3.12
+
+2ème fois avec cache:
+7 seconde lint
+15 seconde 3.11
+12 seconde 3.12
 
 6 secondes se sont écoulées entre le déclenchement du pipeline et l'apparition de l'erreur. Cette valeur est importante, car plus ce délai est court, plus la détection de l'erreur est rapide, ce qui permet également de la résoudre plus rapidement.
 
