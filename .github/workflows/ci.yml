@@ -54,4 +54,4 @@ jobs:
         with:
           name: rapport-tests-${{ matrix.python-version }}
           path: rapport-tests.xml
-          if-no-files-found: warn
+
