@@ -7,7 +7,7 @@ bp = Blueprint("api", __name__)
 
 
 def _to_dict(row):
-    return {"id": row["id"], "title": row["title"], "done": bool(row["done"])}
+    return {"id": row["id"], "title": row["title"], "done": bool(row["done"]), "priority": row["priority"]}
 
 
 @bp.get("/health")
@@ -25,10 +25,14 @@ def list_tasks():
 def create_task():
     data = request.get_json(silent=True) or {}
     title = str(data.get("title", "")).strip()
+    priority = data.get("priority", "normale")
+    priorites_valides = ["basse", "normale", "haute", "urgente"]
+    if priority not in priorites_valides:
+        return jsonify(error="Priorité invalide"), 400
     if not title:
         return jsonify(error="Le champ 'title' est obligatoire"), 400
     db = get_db()
-    cur = db.execute("INSERT INTO tasks (title) VALUES (?)", (title,))
+    cur = db.execute("INSERT INTO tasks (title, priority) VALUES (?, ?)", (title, priority))
     db.commit()
     row = db.execute("SELECT * FROM tasks WHERE id = ?", (cur.lastrowid,)).fetchone()
     return jsonify(_to_dict(row)), 201
