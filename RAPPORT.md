@@ -15,11 +15,6 @@ Dépôt : https://github.com/ThomasHORLING/vincitasks
 
 ![alt text](image.png)
 - Durée du pipeline avant / après cache :
-Avant:
-    - 11 secondes totale
-    - 6 secondes pour l'étapes pip install
-Après:
-
 - Difficultés rencontrées :
 
 ## Jour 2 – Build, versionnement et déploiement continu
