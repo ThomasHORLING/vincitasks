@@ -15,10 +15,20 @@ Dépôt : https://github.com/ThomasHORLING/vincitasks
 
 ![alt text](image.png)
 - Durée du pipeline avant / après cache :
-Avant:
-    - Total : 11 secondes
-    - Pip Install : 6 secondes
-Après
+Sans cache:
+8 seconde lint
+11 seconde 3.11
+13 secondes 3.12
+
+1ère fois avec cache:
+8 seconde lint
+11 secondes 3.11
+12 secondes 3.12
+
+2ème fois avec cache:
+7 seconde lint
+15 seconde 3.11
+12 seconde 3.12
 
 6 secondes se sont écoulées entre le déclenchement du pipeline et l'apparition de l'erreur. Cette valeur est importante, car plus ce délai est court, plus la détection de l'erreur est rapide, ce qui permet également de la résoudre plus rapidement.
 
@@ -27,6 +37,8 @@ Après
 Pour la partie A, plusieurs difficultés liées au développement ont été rencontrées, notamment lors de l'ajout de la fonctionnalité priority dans le code, ainsi que dans la compréhension et l'intégration du code correspondant.
 
 Pour la partie B, plusieurs difficultés liées au copier-coller du pipeline ont été rencontrées (problèmes d'indentation), ainsi que des problèmes liés à l'ajout du code mentionné précédemment (virgules manquantes, parenthèses mal placées, etc.), entraînant des erreurs lors de l'exécution. (Voir les captures d'écrans d'erreurs dans preuves/TP1/B/)
+
+Pour la partie C, beaucoup de difficultées au niveau de la syntaxe et au niveau de l'indentation du fichier yaml du ci.yml
 
 ## Jour 2 – Build, versionnement et déploiement continu
 
