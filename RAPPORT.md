@@ -362,6 +362,127 @@ Il reste toutefois nécessaire de vérifier que toutes les dépendances système
 
 ![](/vincitasks/preuves/TP2/A/preuve_TP2_tailles_dockerfile.png)
 
+## 4.4. Identification de l’image par son digest SHA256
+
+L’image Docker correspondant à la version **1.0.0** de VinciTasks a été publiée sur GitHub Container Registry (GHCR). Son digest SHA256 est le suivant :
+
+**Digest de l’image 1.0.0 :**
+
+```text
+sha256:e379e25913f8ce622f66e97434743359a9bbf40170d6c0829dc878a66a28517d
+```
+
+Un tag, comme `v1.0.0`, est une étiquette lisible permettant d’identifier une version d’image, mais il peut être modifié pour pointer vers une autre image. À l’inverse, le digest SHA256 est une empreinte unique du contenu de l’image, qui permet de l’identifier précisément et de garantir que la même image est utilisée lors des déploiements.
+
+# 5. TP 2B – Déploiement continu en recette et en production
+
+## 5.1. Configuration des environnements GitHub
+
+Dans cette deuxième partie du TP, l’objectif est de mettre en place un processus de déploiement continu permettant de déployer automatiquement l’application VinciTasks dans deux environnements distincts : la recette et la production.
+
+Pour cela, deux environnements ont été configurés dans les paramètres du dépôt GitHub :
+
+- **recette** : environnement utilisé pour vérifier le bon fonctionnement de l’application après la création de l’image Docker. Il ne nécessite pas d’approbation manuelle.
+- **production** : environnement destiné à accueillir la version finale de l’application. Une approbation manuelle est nécessaire avant de lancer le déploiement.
+
+L’environnement de production permet ainsi de conserver un contrôle humain avant toute mise en production. Dans le cadre d'un travail en binôme, l’option *Prevent self-review* permet également d’éviter qu’une personne approuve elle-même son propre déploiement.
+
+Les branches et les tags autorisés ont également été configurés afin de limiter les déploiements aux versions prévues.
+
+![Configuration de l’environnement recette](preuves/TP2/B/preuve_TP2_Environnements_recette.png)
+
+![Configuration de l’environnement production](preuves/TP2/B/preuve_TP2_Environnements_production.png)
+
+
+
+## 5.2. Création des scripts de déploiement
+
+[Voir deploy.sh](/vincitasks/scripts/deploy.sh)
+[Voir smoke-test.sh](/vincitasks/scripts/smoke-test.sh)
+
+Afin de simplifier et d’automatiser les déploiements, deux scripts ont été créés dans le dossier `scripts/` du projet.
+
+Le premier, `deploy.sh`, est chargé de lancer le conteneur Docker à partir de l’image publiée sur GitHub Container Registry (GHCR). Il utilise une référence précise de l’image afin de garantir que la version déployée correspond bien à celle produite par le pipeline CI/CD.
+
+Le second, `smoke-test.sh`, permet de vérifier que l’application fonctionne correctement après son lancement. Il effectue notamment une requête sur le point d’accès `/health` afin de contrôler que le service est disponible et que la version attendue est bien exécutée.
+
+Le script prévoit plusieurs tentatives espacées de deux secondes, avec un maximum de vingt essais. Cette approche permet de laisser le temps à l’application de démarrer avant de considérer le déploiement comme échoué.
+
+Un fichier `.gitattributes` a également été ajouté avec la règle suivante :
+
+```text
+*.sh text eol=lf
+```
+
+[Voir .gitattributes](/vincitasks/.gitattributes)
+
+Cette configuration impose le format de fin de ligne LF pour les scripts shell. Elle permet notamment d’éviter les problèmes liés aux fins de ligne CRLF pouvant apparaître lors de l’utilisation de Windows.
+
+## 5.3. Déploiement automatique en recette
+
+[Voir dans cd.yml](/vincitasks/.github/workflows/cd.yml)
+
+Le workflow de déploiement a ensuite été complété avec un premier job dédié à l’environnement de recette.
+
+Ce job dépend de la création de l’image Docker et récupère les informations nécessaires à son déploiement, notamment sa version et son digest.
+
+L’utilisation du digest SHA256 permet de désigner une image de manière immuable. Contrairement à un tag, qui peut être associé à une autre image ultérieurement, le digest identifie précisément le contenu de l’image construite.
+
+Le job `deploy-recette` réalise les opérations suivantes :
+
+1. Récupération du code source.
+2. Connexion à GitHub Container Registry.
+3. Récupération de l’image Docker à partir de son digest.
+4. Exécution du script `deploy.sh`.
+5. Exécution du script `smoke-test.sh` pour vérifier le bon fonctionnement de l’application.
+
+Le déploiement en recette constitue donc une première validation automatique avant le passage en production. Si le test de fonctionnement échoue, le pipeline est interrompu et le déploiement en production ne peut pas être lancé.
+
+## 5.4. Déploiement en production avec approbation manuelle
+
+[Voir dans cd.yml](/vincitasks/.github/workflows/cd.yml)
+
+Une fois le déploiement en recette terminé avec succès, le workflow peut passer à l’étape de production.
+
+Le job `deploy-production` dépend à la fois de la création de l’image Docker et de la réussite du déploiement en recette. Il utilise également l’environnement GitHub `production`, ce qui permet d'appliquer les règles d’approbation configurées précédemment.
+
+Avant le lancement du déploiement, GitHub attend donc la validation d’un reviewer autorisé. Cette étape permet de vérifier que la version proposée est bien celle qui doit être mise à disposition en production.
+
+Après approbation, le workflow effectue les mêmes opérations principales que pour la recette :
+
+- Connexion à GHCR.
+- Récupération de l’image à partir de son digest SHA256.
+- Lancement du conteneur avec le script `deploy.sh`.
+- Vérification de l’application avec le script `smoke-test.sh`.
+
+![](/vincitasks/preuves/TP2/B/preuve_TP2_pipeline_deployment.png)
+
+Le recours au même digest pour les deux environnements garantit que l’image testée en recette est exactement celle qui est déployée en production. Cela évite les différences entre les versions utilisées pendant les différentes étapes du processus.
+
+![Attente de l'approbation production](preuves/TP2/B/preuve_TP2_Environnements_review.png)
+
+
+## 5.5. Résumé du déploiement
+
+Pour faciliter le suivi des déploiements, une synthèse est également générée à la fin du workflow dans le résumé GitHub Actions.
+
+Cette synthèse contient plusieurs informations importantes :
+
+- Le nom de l’image Docker déployée.
+- La version de l’application.
+- Le commit Git associé au déploiement.
+- L’auteur du commit.
+
+Ces informations permettent de retrouver rapidement quelle version de l’application a été mise en production et à partir de quel changement elle a été construite.
+
+Le résumé constitue ainsi une trace du déploiement et facilite le suivi des différentes versions de l’application.
+
+**Capture d’écran à ajouter :**
+
+![Résumé du déploiement](preuves/TP2/B/resume-deploiement.png)
+
+*Figure 5 – Résumé du déploiement affiché dans GitHub Actions.*
+
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
