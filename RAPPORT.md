@@ -477,7 +477,7 @@ Ces informations permettent de retrouver rapidement quelle version de l’applic
 
 Le résumé constitue ainsi une trace du déploiement et facilite le suivi des différentes versions de l’application.
 
-
+a
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
