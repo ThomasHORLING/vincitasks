@@ -1,0 +1,74 @@
+
+name: Rollback production
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version à restaurer (ex: 1.1.0)"
+        required: true
+        type: string
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+
+    environment: production
+
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify image exists
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:${VERSION}"
+
+          if ! docker manifest inspect "$IMAGE" > /dev/null 2>&1; then
+            echo "::error::L'image $IMAGE n'existe pas dans GHCR."
+            exit 1
+          fi
+
+          echo "Image trouvée : $IMAGE"
+
+      - name: Pull image
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          docker pull "ghcr.io/${GITHUB_REPOSITORY,,}:${VERSION}"
+
+      - name: Deploy rollback
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          bash scripts/deploy.sh production \
+            "ghcr.io/${GITHUB_REPOSITORY,,}:${VERSION}"
+
+      - name: Smoke test rollback
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          bash scripts/smoke-test.sh "$VERSION"
+
+      - name: Rollback summary
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          echo "## Retour arrière en production" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Version restaurée :** $VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Image :** ghcr.io/${GITHUB_REPOSITORY,,}:$VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Environnement :** production" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Auteur :** $GITHUB_ACTOR" >> "$GITHUB_STEP_SUMMARY"
