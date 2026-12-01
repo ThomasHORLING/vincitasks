@@ -11,7 +11,7 @@ Nom(s) : Thomas HÖRLING
 
 Dans un premier temps, on teste le lancement de l'application avec les commandes qui ont été donné dans les consignes:
 
-![](/vincitasks/preuves/TP1/A/preuve_tp1_check_1.png)
+![](/preuves/TP1/A/preuve_tp1_check_1.png)
 
 Puis, un dépôt GitHub public nommé `vincitasks` a été créé afin d'accueillir le code source de l'application VinciTasks.
 
@@ -22,11 +22,11 @@ Cette première étape permet de centraliser le code source et de disposer d'un 
 Puis des fichiers CODEOWNERS et pr_pull_template.md sont créé dans le fichier .github, pour but d'assigner des propriétaires a certaines partie du code ainsi que d'avoir un template de commentaire de Pull Request
 
 
-[Voir template](/vincitasks/.github/pull_request_template.md)
-[Voir fichier codeowners](/vincitasks/.github/CODEOWNERS)
+[Voir template](/.github/pull_request_template.md)
+[Voir fichier codeowners](/.github/CODEOWNERS)
 
-![](/vincitasks/preuves/TP1/A/preuve_tp1_pull_template.png)
-![](/vincitasks/preuves/TP1/A/preuve_tp1_codeowners.png)
+![](/preuves/TP1/A/preuve_tp1_pull_template.png)
+![](/preuves/TP1/A/preuve_tp1_codeowners.png)
 
 ### 1.2. Protection de la branche principale
 
@@ -59,14 +59,14 @@ Comme attendu, GitHub a refusé cette opération en raison des règles de protec
 
 **Preuve : refus d'un push direct sur la branche main**
 
-![Preuve du refus de push direct](/vincitasks/preuves/TP1/A/preuve_tp1_blocage_push.png)
+![Preuve du refus de push direct](/preuves/TP1/A/preuve_tp1_blocage_push.png)
 
 Cette vérification confirme que les modifications ne peuvent plus être intégrées directement dans la branche principale et qu'une Pull Request est désormais nécessaire.
 
 ### 1.4. Ajout de la fonctionnalité de priorité
 
-[Voir le fichier db.py](/vincitasks/app/db.py)
-[Voir le fichier routes.py](/vincitasks/app/routes.py)
+[Voir le fichier db.py](/app/db.py)
+[Voir le fichier routes.py](/app/routes.py)
 
 Une nouvelle fonctionnalité a été ajoutée à l'application VinciTasks : la gestion du niveau de priorité des tâches.
 
@@ -80,14 +80,14 @@ La priorité normale est définie comme valeur par défaut lorsqu'aucune priorit
 
 Cette évolution nécessite des modifications au niveau de la base de données et de la gestion des routes de l'application, afin de permettre l'enregistrement, la lecture et la validation de la priorité.
 
-![](/vincitasks/preuves/TP1/A/preuve_tp1_ajout_chemin_priority_1.png)
-![](/vincitasks/preuves/TP1/A/preuve_tp1_ajout_chemin_priority_2.png)
-![](/vincitasks/preuves/TP1/A/preuve_tp1_ajout_priority_db.png)
+![](/preuves/TP1/A/preuve_tp1_ajout_chemin_priority_1.png)
+![](/preuves/TP1/A/preuve_tp1_ajout_chemin_priority_2.png)
+![](/preuves/TP1/A/preuve_tp1_ajout_priority_db.png)
 
 Des tests doivent également permettre de vérifier le comportement attendu, notamment l'attribution de la priorité par défaut et le rejet d'une valeur invalide.
-[Voir le fichier test_tasks.py](/vincitasks/tests/test_tasks.py)
+[Voir le fichier test_tasks.py](/tests/test_tasks.py)
 
-![](/vincitasks/preuves/TP1/A/preuve_tp1_test_priority.png)
+![](/preuves/TP1/A/preuve_tp1_test_priority.png)
 
 ### 1.5. Difficultés rencontrées
 
@@ -109,7 +109,7 @@ Un premier workflow GitHub Actions a été mis en place dans le fichier :
 
 `.github/workflows/ci.yml`
 
-[Voir ci.yml](/vincitasks/.github/workflows/ci.yml)
+[Voir ci.yml](/.github/workflows/ci.yml)
 
 L'objectif de ce workflow est d'automatiser les premières vérifications du projet à chaque push sur `main` et lors de l'ouverture ou de la mise à jour d'une Pull Request ciblant cette branche.
 
@@ -124,8 +124,8 @@ Le pipeline comprend notamment les opérations suivantes :
 
 L'automatisation de ces opérations permet de détecter les erreurs avant que les modifications soient intégrées dans la branche principale.
 
-![](/vincitasks/preuves/TP1/B/preuve_TP1_Etapes_pipeline.png)
-![](/vincitasks/preuves/TP1/B/preuve_TP1_Etapes_pipeline_2.png)
+![](/preuves/TP1/B/preuve_TP1_Etapes_pipeline.png)
+![](/preuves/TP1/B/preuve_TP1_Etapes_pipeline_2.png)
 
 
 ### 2.2 Test Fail
@@ -133,7 +133,7 @@ L'automatisation de ces opérations permet de détecter les erreurs avant que le
 Après la construction et le bon fonctionnement de la pipeline ci.yml, un test de non fontionnement de la pipeline a été réalisée.
 Celui ci a été fait en changeant la parti "ok" du fichier routes.py dans la fonction health avec "ko" pour produire une erreur de pipeline
 
-![](/vincitasks/preuves/TP1/B/preuve_TP1_pipeline_fail_ko.png)
+![](/preuves/TP1/B/preuve_TP1_pipeline_fail_ko.png)
 
 ### 2.3. Difficultés rencontrées
 
@@ -141,11 +141,11 @@ Lors de cette étape, plusieurs difficultés ont été rencontrées, principalem
 
 La première difficulté concernait le copier-coller et l'indentation du code. En effet, le format YAML est particulièrement sensible à l'organisation des espaces et des niveaux d'indentation.
 
-![](/vincitasks/preuves/TP1/B/preuve_TP1_Erreur_pipeline_intendation.png)
+![](/preuves/TP1/B/preuve_TP1_Erreur_pipeline_intendation.png)
 
 Des erreurs de syntaxe ont également été rencontrées lors de l'intégration des modifications précédemment apportées à l'application, notamment des virgules manquantes et des parenthèses mal positionnées.
 
-![](/vincitasks/preuves/TP1/B/preuve_tp1_erreur_pipeline_db.py.png)
+![](/preuves/TP1/B/preuve_tp1_erreur_pipeline_db.py.png)
 
 Ces erreurs ont entraîné plusieurs échecs lors de l'exécution du workflow.
 
@@ -172,7 +172,7 @@ Le job de tests dépend du job de lint grâce à la propriété `needs`, ce qui 
 
 Le rapport de tests JUnit est également archivé à l'aide de `actions/upload-artifact@v4`, y compris lorsque les tests échouent.
 
-![](/vincitasks/preuves/TP1/C/preuve_tp1_success_pipeline.png)
+![](/preuves/TP1/C/preuve_tp1_success_pipeline.png)
 
 ### 3.2. Mise en place du cache des dépendances
 
@@ -215,7 +215,7 @@ On a ensuite rajoutée dans les règles de la branch main precedemment créé un
 
 Si la pipeline arrive en échec, le bouton pour pouvoir effectuer le merge est grissé, il est donc impossible de merge tant qu'il y a des problèmes que la pipeline détecte.
 
-![](/vincitasks/preuves/TP1/C/preuve_tp1_merge_blocked.png)
+![](/preuves/TP1/C/preuve_tp1_merge_blocked.png)
 
 On a testée en créant une fausse erreur dans le code, que l'on a deja envoyé dans un des branches pour ensuite ouvrir une pull request, ainsi bloquant le merge.
 
@@ -229,7 +229,7 @@ La structure YAML demande une attention particulière, notamment concernant l'in
 
 Ces difficultés ont nécessité plusieurs corrections avant d'obtenir un workflow fonctionnel.
 
-![](/vincitasks/preuves/TP1/C/preuve_tp1_erreur_pipeline.png)
+![](/preuves/TP1/C/preuve_tp1_erreur_pipeline.png)
 
 ### 3.5. Bilan du premier jour
 
@@ -249,7 +249,7 @@ Les difficultés rencontrées ont également permis de mieux comprendre le fonct
 
 ### 4.1. Création de l'image Docker
 
-[Voir Dockerfile](/vincitasks/Dockerfile)
+[Voir Dockerfile](/Dockerfile)
 
 La deuxième journée est consacrée à la conteneurisation de l'application VinciTasks avec Docker.
 
@@ -262,7 +262,7 @@ Deux images ont été construites à partir de versions différentes de Python :
 
 Les deux images ont été construites localement sous le nom `vincitasks:local`.
 
-![](/vincitasks/preuves/TP2/A/preuve_TP2_lancement%20local_dockerfile.png)
+![](/preuves/TP2/A/preuve_TP2_lancement%20local_dockerfile.png)
 
 ### 4.2. Création du pipeline de déploiement continu (CD)
 
@@ -319,9 +319,9 @@ Il permet ainsi de réduire les temps de build et d'améliorer l'efficacité glo
 
 ### 4.2.5. Intégration du workflow dans le dépôt
 
-![](/vincitasks/preuves/TP2/A/preuve_TP2_result_docker_image_pipeline.png)
+![](/preuves/TP2/A/preuve_TP2_result_docker_image_pipeline.png)
 
-![](/vincitasks/preuves/TP2/A/preuve_TP2_pipeline_cd_green.png)
+![](/preuves/TP2/A/preuve_TP2_pipeline_cd_green.png)
 
 Une fois le fichier `cd.yml` configuré, les modifications ont été poussées sur une branche dédiée, puis intégrées à la branche principale au moyen d'une Pull Request.
 
@@ -329,7 +329,7 @@ Cette intégration permet de conserver le processus de validation mis en place l
 
 Le pipeline CD constitue ainsi une nouvelle étape dans l'industrialisation du projet VinciTasks : après les vérifications automatiques du code, la construction et la publication de l'image Docker peuvent être automatisées.
 
-[Voir le fichier cd.yml](/vincitasks/.github/workflows/cd.yml)
+[Voir le fichier cd.yml](/.github/workflows/cd.yml)
 
 
 **Capture d'écran à insérer : Pull Request de fusion du workflow CD**
@@ -360,7 +360,7 @@ La variante Slim constitue donc un choix intéressant pour optimiser les images 
 
 Il reste toutefois nécessaire de vérifier que toutes les dépendances système indispensables à l'application sont bien présentes.
 
-![](/vincitasks/preuves/TP2/A/preuve_TP2_tailles_dockerfile.png)
+![](/preuves/TP2/A/preuve_TP2_tailles_dockerfile.png)
 
 ## 4.4. Identification de l’image par son digest SHA256
 
@@ -397,8 +397,8 @@ Les branches et les tags autorisés ont également été configurés afin de lim
 
 ## 5.2. Création des scripts de déploiement
 
-[Voir deploy.sh](/vincitasks/scripts/deploy.sh)
-[Voir smoke-test.sh](/vincitasks/scripts/smoke-test.sh)
+[Voir deploy.sh](/scripts/deploy.sh)
+[Voir smoke-test.sh](/scripts/smoke-test.sh)
 
 Afin de simplifier et d’automatiser les déploiements, deux scripts ont été créés dans le dossier `scripts/` du projet.
 
@@ -414,13 +414,13 @@ Un fichier `.gitattributes` a également été ajouté avec la règle suivante :
 *.sh text eol=lf
 ```
 
-[Voir .gitattributes](/vincitasks/.gitattributes)
+[Voir .gitattributes](/.gitattributes)
 
 Cette configuration impose le format de fin de ligne LF pour les scripts shell. Elle permet notamment d’éviter les problèmes liés aux fins de ligne CRLF pouvant apparaître lors de l’utilisation de Windows.
 
 ## 5.3. Déploiement automatique en recette
 
-[Voir dans cd.yml](/vincitasks/.github/workflows/cd.yml)
+[Voir dans cd.yml](/.github/workflows/cd.yml)
 
 Le workflow de déploiement a ensuite été complété avec un premier job dédié à l’environnement de recette.
 
@@ -440,7 +440,7 @@ Le déploiement en recette constitue donc une première validation automatique a
 
 ## 5.4. Déploiement en production avec approbation manuelle
 
-[Voir dans cd.yml](/vincitasks/.github/workflows/cd.yml)
+[Voir dans cd.yml](/.github/workflows/cd.yml)
 
 Une fois le déploiement en recette terminé avec succès, le workflow peut passer à l’étape de production.
 
@@ -455,7 +455,7 @@ Après approbation, le workflow effectue les mêmes opérations principales que 
 - Lancement du conteneur avec le script `deploy.sh`.
 - Vérification de l’application avec le script `smoke-test.sh`.
 
-![](/vincitasks/preuves/TP2/B/preuve_TP2_pipeline_deployment.png)
+![](/preuves/TP2/B/preuve_TP2_pipeline_deployment.png)
 
 Le recours au même digest pour les deux environnements garantit que l’image testée en recette est exactement celle qui est déployée en production. Cela évite les différences entre les versions utilisées pendant les différentes étapes du processus.
 
@@ -477,11 +477,6 @@ Ces informations permettent de retrouver rapidement quelle version de l’applic
 
 Le résumé constitue ainsi une trace du déploiement et facilite le suivi des différentes versions de l’application.
 
-**Capture d’écran à ajouter :**
-
-![Résumé du déploiement](preuves/TP2/B/resume-deploiement.png)
-
-*Figure 5 – Résumé du déploiement affiché dans GitHub Actions.*
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
