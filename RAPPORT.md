@@ -1,51 +1,365 @@
 # Rapport de TP – CI/CD M1
 
 Nom(s) : Thomas HÖRLING
-Dépôt : https://github.com/ThomasHORLING/vincitasks
+[Dépôt : https://github.com/ThomasHORLING/vincitasks](https://github.com/ThomasHORLING/vincitasks)
 
 ## Jour 1 – Contrôle des changements et premier pipeline
-- Règles de protection choisies et justification : 
-    - Require a pull request before merging : Permet d'empêcher l'intégration directe d'une version sans révision préalable ou sans avoir été correctement testée
-        - Require approvals : Oblige à faire réviser une Pull Request par un autre collaborateur (1 approbation par défaut), empêchant ainsi la fusion d'une Pull Request sans validation
-        - Dismiss stale pull request approvals when new commits are pushed : Permet de forcer les collaborateurs à revoir les nouveaux commits avant de pouvoir fusionner la Pull Request
-    - Require conversation resolution before merging : Permet d'empêcher la fusion d'une Pull Request tant que les conversations n'ont pas été résolues (par exemple, lorsqu'une discussion est engagée au sujet d'un aspect du nouveau code qui semble étrange ou problématique).
-    - Disallow force pushes : Empêche les force pushes sur la branche protégée, la protégeant ainsi contre les modifications forcées susceptibles d'entraîner des problèmes.
-    - Disallow deletions : Empêche la suppression des branches protégées, notamment lorsque d'autres push pourraient encore être effectués ou que certaines fusions n'ont pas encore été réalisées.
-- Preuve du refus de push direct (capture) :
 
-![alt text](image.png)
-- Durée du pipeline avant / après cache :
-Sans cache:
-8 seconde lint
-11 seconde 3.11
-13 secondes 3.12
+## 1. TP 1A – Dépôt et règles de contribution
 
-1ère fois avec cache:
-8 seconde lint
-11 secondes 3.11
-12 secondes 3.12
+### 1.1. Mise en place du dépôt GitHub
 
-2ème fois avec cache:
-6 seconde lint
-10 seconde 3.11
-12 seconde 3.12
+Dans un premier temps, on teste le lancement de l'application avec les commandes qui ont été donné dans les consignes:
 
-6 secondes se sont écoulées entre le déclenchement du pipeline et l'apparition de l'erreur. Cette valeur est importante, car plus ce délai est court, plus la détection de l'erreur est rapide, ce qui permet également de la résoudre plus rapidement.
+![](/vincitasks/preuves/TP1/A/preuve_tp1_check_1.png)
 
-- Difficultés rencontrées :
+Puis, un dépôt GitHub public nommé `vincitasks` a été créé afin d'accueillir le code source de l'application VinciTasks.
 
-Pour la partie A, plusieurs difficultés liées au développement ont été rencontrées, notamment lors de l'ajout de la fonctionnalité priority dans le code, ainsi que dans la compréhension et l'intégration du code correspondant.
+Le dépôt a ensuite été initialisé localement avec Git, puis synchronisé avec GitHub sur la branche principale `main`.
 
-Pour la partie B, plusieurs difficultés liées au copier-coller du pipeline ont été rencontrées (problèmes d'indentation), ainsi que des problèmes liés à l'ajout du code mentionné précédemment (virgules manquantes, parenthèses mal placées, etc.), entraînant des erreurs lors de l'exécution. (Voir les captures d'écrans d'erreurs dans preuves/TP1/B/)
+Cette première étape permet de centraliser le code source et de disposer d'un historique des modifications. Elle constitue également le point de départ de la mise en place d'un processus de développement collaboratif et sécurisé.
 
-Pour la partie C, beaucoup de difficultées au niveau de la syntaxe et au niveau de l'indentation du fichier yaml du ci.yml, causant de nombreux erreurs de pipeline (Voir la capture d'ecran dans preuves/TP1/C/)
+Puis des fichiers CODEOWNERS et pr_pull_template.md sont créé dans le fichier .github, pour but d'assigner des propriétaires a certaines partie du code ainsi que d'avoir un template de commentaire de Pull Request.
+
+[Voir template](/vincitasks/.github/pull_request_template.md)
+[Voir fichier codeowners](/vincitasks/.github/CODEOWNERS)
+
+![](/vincitasks/preuves/TP1/A/preuve_tp1_pull_template.png)
+![](/vincitasks/preuves/TP1/A/preuve_tp1_codeowners.png)
+
+### 1.2. Protection de la branche principale
+
+Afin de sécuriser la branche `main` et d'éviter l'intégration de modifications non vérifiées, plusieurs règles de protection ont été activées sur GitHub.
+
+Les règles retenues sont les suivantes :
+
+![](/vincitasks/preuves/TP1/A/preuve_tp1_protection_branche.png)
+
+- **Require a pull request before merging :** impose le passage par une Pull Request avant toute intégration dans la branche principale. Cela permet d'éviter les modifications directes et de mettre en place une étape de vérification du code avant sa fusion.
+
+- **Require approvals :** impose une validation préalable de la Pull Request par un autre collaborateur. Une approbation permet de s'assurer que les modifications ont été examinées avant leur intégration.
+
+- **Dismiss stale pull request approvals when new commits are pushed :** invalide les approbations précédentes lorsqu'un nouveau commit est ajouté à une Pull Request. Cela garantit que les nouvelles modifications sont également examinées par les relecteurs.
+
+- **Require conversation resolution before merging :** empêche la fusion d'une Pull Request tant que les discussions et commentaires de revue n'ont pas été résolus. Cette règle permet de s'assurer que les remarques importantes ont été prises en compte.
+
+- **Disallow force pushes :** interdit les push forcés sur la branche protégée. Cela évite l'écrasement de l'historique Git et la suppression involontaire de commits existants.
+
+- **Disallow deletions :** interdit la suppression de la branche protégée `main`, afin de préserver la branche principale et son historique.
+
+Ces règles permettent de mettre en place un processus de contribution plus fiable, dans lequel chaque modification doit être examinée avant d'être intégrée.
+
+
+### 1.3. Vérification du refus de push direct
+
+Afin de vérifier le bon fonctionnement des règles de protection, une tentative de push direct sur la branche `main` a été effectuée.
+
+Comme attendu, GitHub a refusé cette opération en raison des règles de protection configurées sur la branche.
+
+**Preuve : refus d'un push direct sur la branche main**
+
+![Preuve du refus de push direct](/vincitasks/preuves/TP1/A/preuve_tp1_blocage_push.png)
+
+Cette vérification confirme que les modifications ne peuvent plus être intégrées directement dans la branche principale et qu'une Pull Request est désormais nécessaire.
+
+### 1.4. Ajout de la fonctionnalité de priorité
+
+[Voir le fichier db.py](/vincitasks/app/db.py)
+[Voir le fichier routes.py](/vincitasks/app/routes.py)
+
+Une nouvelle fonctionnalité a été ajoutée à l'application VinciTasks : la gestion du niveau de priorité des tâches.
+
+Trois niveaux de priorité sont prévus :
+
+- **Basse**
+- **Normale**
+- **Haute**
+
+La priorité normale est définie comme valeur par défaut lorsqu'aucune priorité particulière n'est renseignée.
+
+Cette évolution nécessite des modifications au niveau de la base de données et de la gestion des routes de l'application, afin de permettre l'enregistrement, la lecture et la validation de la priorité.
+
+![](/vincitasks/preuves/TP1/A/preuve_tp1_ajout_chemin_priority_1.png)
+![](/vincitasks/preuves/TP1/A/preuve_tp1_ajout_chemin_priority_2.png)
+![](/vincitasks/preuves/TP1/A/preuve_tp1_ajout_priority_db.png)
+
+Des tests doivent également permettre de vérifier le comportement attendu, notamment l'attribution de la priorité par défaut et le rejet d'une valeur invalide.
+[Voir le fichier test_tasks.py](/vincitasks/tests/test_tasks.py)
+
+![](/vincitasks/preuves/TP1/A/preuve_tp1_test_priority.png)
+
+### 1.5. Difficultés rencontrées
+
+Plusieurs difficultés ont été rencontrées au cours de cette première partie.
+
+La principale difficulté concernait l'ajout de la fonctionnalité de priorité. La compréhension de l'architecture existante et l'identification des différentes parties du code à modifier ont demandé un certain temps d'adaptation.
+
+Il a notamment fallu comprendre comment les données étaient enregistrées dans la base de données, récupérées par les routes et retournées dans les réponses de l'API.
+
+Cette étape a permis de mieux comprendre l'organisation du projet et les interactions entre ses différentes composantes.
+
+---
+
+## 2. TP 1B – Mise en place du premier pipeline d'intégration continue
+
+### 2.1. Création du workflow CI
+
+Un premier workflow GitHub Actions a été mis en place dans le fichier :
+
+`.github/workflows/ci.yml`
+
+[Voir ci.yml](/vincitasks/.github/workflows/ci.yml)
+
+L'objectif de ce workflow est d'automatiser les premières vérifications du projet à chaque push sur `main` et lors de l'ouverture ou de la mise à jour d'une Pull Request ciblant cette branche.
+
+Le pipeline comprend notamment les opérations suivantes :
+
+- Récupération du code source avec `actions/checkout`.
+- Installation de Python 3.12 avec `actions/setup-python`.
+- Installation des dépendances du projet.
+- Vérification de la qualité du code avec Ruff.
+- Exécution des tests automatisés avec Pytest.
+- Génération d'un rapport de tests au format JUnit.
+
+L'automatisation de ces opérations permet de détecter les erreurs avant que les modifications soient intégrées dans la branche principale.
+
+![](/vincitasks/preuves/TP1/B/preuve_TP1_Etapes_pipeline.png)
+![](/vincitasks/preuves/TP1/B/preuve_TP1_Etapes_pipeline_2.png)
+
+
+### 2.2 Test Fail
+
+Après la construction et le bon fonctionnement de la pipeline ci.yml, un test de non fontionnement de la pipeline a été réalisée.
+Celui ci a été fait en changeant la parti "ok" du fichier routes.py dans la fonction health avec "ko" pour produire une erreur de pipeline
+
+![](/vincitasks/preuves/TP1/B/preuve_TP1_pipeline_fail_ko.png)
+
+### 2.3. Difficultés rencontrées
+
+Lors de cette étape, plusieurs difficultés ont été rencontrées, principalement liées à la configuration du fichier YAML du pipeline.
+
+La première difficulté concernait le copier-coller et l'indentation du code. En effet, le format YAML est particulièrement sensible à l'organisation des espaces et des niveaux d'indentation.
+
+![](/vincitasks/preuves/TP1/B/preuve_TP1_Erreur_pipeline_intendation.png)
+
+Des erreurs de syntaxe ont également été rencontrées lors de l'intégration des modifications précédemment apportées à l'application, notamment des virgules manquantes et des parenthèses mal positionnées.
+
+![](/vincitasks/preuves/TP1/B/preuve_tp1_erreur_pipeline_db.py.png)
+
+Ces erreurs ont entraîné plusieurs échecs lors de l'exécution du workflow.
+
+
+
+---
+
+## 3. TP 1C – Industrialisation du pipeline CI
+
+### 3.1. Séparation des jobs et matrice de tests
+
+Le pipeline a ensuite été amélioré afin de séparer les différentes étapes de vérification.
+
+L'objectif de cette organisation est de rendre le workflow plus lisible et de faciliter l'identification des erreurs.
+
+Le pipeline repose désormais sur deux catégories de jobs :
+
+- **Lint :** vérification de la qualité et du respect des conventions du code avec Ruff.
+- **Test :** exécution des tests automatisés avec Pytest sur plusieurs versions de Python.
+
+Une matrice de tests permet de vérifier la compatibilité de l'application avec Python 3.11 et Python 3.12.
+
+Le job de tests dépend du job de lint grâce à la propriété `needs`, ce qui permet de s'assurer que les vérifications de qualité du code sont effectuées avant l'exécution des tests.
+
+Le rapport de tests JUnit est également archivé à l'aide de `actions/upload-artifact@v4`, y compris lorsque les tests échouent.
+
+![](/vincitasks/preuves/TP1/C/preuve_tp1_success_pipeline.png)
+
+### 3.2. Mise en place du cache des dépendances
+
+Afin d'améliorer les performances du pipeline, un mécanisme de cache des dépendances Python a été configuré avec `actions/setup-python`.
+
+Ce mécanisme permet de conserver les dépendances déjà téléchargées afin d'éviter de devoir les récupérer intégralement lors de chaque nouvelle exécution.
+
+Les mesures suivantes ont été relevées :
+
+| Configuration | Job lint | Python 3.11 | Python 3.12 |
+|---|---:|---:|---:|
+| Sans cache | 8 s | 11 s | 13 s |
+| Première exécution avec cache | 8 s | 11 s | 12 s |
+| Deuxième exécution avec cache | 6 s | 10 s | 12 s |
+
+On constate une amélioration progressive des temps d'exécution, particulièrement sur le job de lint, qui passe de 8 à 6 secondes.
+
+Les gains restent relativement modestes sur les jobs de tests. Cela peut notamment s'expliquer par le fait que les durées globales des jobs ne correspondent pas uniquement au téléchargement des dépendances, mais comprennent également l'initialisation de l'environnement et l'exécution des commandes.
+
+Le principal intérêt du cache est donc de limiter les téléchargements répétitifs et d'améliorer progressivement l'efficacité du pipeline.
+
+### 3.3. Détection des erreurs et rapidité du retour d'information
+
+Un test a été volontairement modifié afin de provoquer un échec dans le pipeline.
+
+L'objectif était de vérifier que GitHub Actions détecte correctement une anomalie et signale l'échec directement sur la Pull Request.
+
+**Temps relevé entre le déclenchement du pipeline et l'apparition de l'erreur : 6 secondes.**
+
+Cette durée est particulièrement importante dans un environnement professionnel.
+
+En effet, plus une erreur est détectée rapidement après l'ajout d'une modification, plus il est facile pour le développeur d'identifier son origine et de la corriger.
+
+Un retour d'information rapide permet également de limiter l'intégration de code défectueux et de réduire le temps consacré à la résolution des problèmes.
+
+
+### 3.4  Blocage de Pull Request
+
+On a ensuite rajoutée dans les règles de la branch main precedemment créé une verification du ratour de la pipeline.
+
+Si la pipeline arrive en échec, le bouton pour pouvoir effectuer le merge est grissé, il est donc impossible de merge tant qu'il y a des problèmes que la pipeline détecte.
+
+![](/vincitasks/preuves/TP1/C/preuve_tp1_merge_blocked.png)
+
+On a testée en créant une fausse erreur dans le code, que l'on a deja envoyé dans un des branches pour ensuite ouvrir une pull request, ainsi bloquant le merge.
+
+### 3.5. Difficultés rencontrées
+
+La principale difficulté de cette partie concernait la syntaxe et l'indentation du fichier YAML `ci.yml`.
+
+Plusieurs erreurs de configuration ont provoqué des échecs successifs du pipeline.
+
+La structure YAML demande une attention particulière, notamment concernant l'indentation des jobs, des étapes et des propriétés de configuration.
+
+Ces difficultés ont nécessité plusieurs corrections avant d'obtenir un workflow fonctionnel.
+
+![](/vincitasks/preuves/TP1/C/preuve_tp1_erreur_pipeline.png)
+
+### 3.5. Bilan du premier jour
+
+Cette première journée a permis de poser les fondations d'une démarche CI/CD pour le projet VinciTasks.
+
+La protection de la branche principale garantit un meilleur contrôle des modifications, tandis que GitHub Actions permet désormais d'automatiser les vérifications du code.
+
+La mise en place d'une matrice de tests, de plusieurs jobs et du cache des dépendances constitue une première étape vers un pipeline d'intégration continue plus industrialisé.
+
+Les difficultés rencontrées ont également permis de mieux comprendre le fonctionnement de GitHub Actions, la syntaxe YAML et l'importance des tests automatisés dans un processus de développement.
+
+---
 
 ## Jour 2 – Build, versionnement et déploiement continu
 
-vincitasks:local 1.62GB 416MB avec python 3.12
-vincitasks:local 196MB 47.3MB avec python 3.12-slim
+## 4. TP 2A – Construction et conteneurisation de l'application
 
-L'image slim est beaucoup plus petite car c'est une version qui a été allégé, ainsi permettant de reduire ca taille, ainsi que son espace d'attaque
+### 4.1. Création de l'image Docker
+
+[Voir Dockerfile](/vincitasks/Dockerfile)
+
+La deuxième journée est consacrée à la conteneurisation de l'application VinciTasks avec Docker.
+
+L'objectif est de produire une image Docker permettant d'exécuter l'application dans un environnement isolé et reproductible.
+
+Deux images ont été construites à partir de versions différentes de Python :
+
+- Une première image utilisant `python:3.12`.
+- Une seconde image utilisant `python:3.12-slim`.
+
+Les deux images ont été construites localement sous le nom `vincitasks:local`.
+
+![](/vincitasks/preuves/TP2/A/preuve_TP2_lancement%20local_dockerfile.png)
+
+### 4.2. Création du pipeline de déploiement continu (CD)
+
+Après la création et la validation de l'image Docker en local, l'étape suivante consiste à automatiser sa construction et sa publication à l'aide de GitHub Actions.
+
+Pour cela, un nouveau workflow nommé `cd.yml` a été créé dans le répertoire `.github/workflows/`.
+
+L'objectif de ce pipeline est de construire automatiquement l'image Docker de VinciTasks et de la publier sur GitHub Container Registry (GHCR), afin de pouvoir la récupérer et l'utiliser ultérieurement lors des étapes de déploiement.
+
+### 4.2.1. Déclenchement du workflow
+
+Le workflow est configuré pour se déclencher dans deux situations :
+
+- Lors d'un push sur la branche principale `main`.
+- Lors de la création ou de l'envoi d'un tag correspondant au format `v*.*.*`, par exemple `v1.0.0`.
+
+Cette configuration permet de construire et publier une image lors des modifications intégrées dans la branche principale, mais également de gérer les publications associées aux versions officielles de l'application.
+
+### 4.2.2. Configuration des permissions
+
+Le pipeline utilise des permissions minimales afin de limiter les accès accordés au workflow.
+
+Deux permissions sont nécessaires :
+
+- `contents: read` : autorise la lecture du contenu du dépôt GitHub.
+- `packages: write` : autorise la publication de l'image Docker sur GitHub Container Registry.
+
+Cette approche respecte le principe du moindre privilège, qui consiste à n'accorder que les permissions strictement nécessaires à l'exécution d'une tâche.
+
+### 4.2.3. Construction et publication de l'image
+
+Plusieurs actions GitHub ont été utilisées pour automatiser les différentes étapes du processus :
+
+- **docker/setup-buildx-action@v3 :** permet d'installer et de configurer Docker Buildx, nécessaire notamment à l'utilisation du cache de construction.
+
+- **docker/login-action@v3 :** permet de se connecter à GitHub Container Registry (`ghcr.io`) en utilisant le secret `GITHUB_TOKEN`. Cette authentification permet au pipeline de publier l'image directement sur le registre.
+
+- **docker/metadata-action@v5 :** permet de générer automatiquement les tags de l'image. Deux types de tags sont configurés : un tag basé sur le SHA du commit et un tag correspondant à la version sémantique de l'application.
+
+- **docker/build-push-action@v6 :** permet de construire l'image Docker à partir du Dockerfile, puis de la publier sur GHCR. La variable `APP_VERSION` est transmise au moment de la construction grâce au paramètre `build-args`, afin d'associer une version à l'image produite.
+
+### 4.2.4. Mise en place du cache Docker
+
+Afin d'optimiser les temps de construction, un système de cache Docker a également été configuré.
+
+Deux paramètres sont utilisés :
+
+- `cache-from: type=gha` : permet de récupérer le cache précédemment enregistré dans GitHub Actions.
+- `cache-to: type=gha,mode=max` : permet d'enregistrer un cache complet de construction afin de le réutiliser lors des prochaines exécutions.
+
+Ce mécanisme évite de reconstruire inutilement certaines couches de l'image lorsque les éléments correspondants n'ont pas changé.
+
+Il permet ainsi de réduire les temps de build et d'améliorer l'efficacité globale du pipeline.
+
+### 4.2.5. Intégration du workflow dans le dépôt
+
+![](/vincitasks/preuves/TP2/A/preuve_TP2_result_docker_image_pipeline.png)
+
+![](/vincitasks/preuves/TP2/A/preuve_TP2_pipeline_cd_green.png)
+
+Une fois le fichier `cd.yml` configuré, les modifications ont été poussées sur une branche dédiée, puis intégrées à la branche principale au moyen d'une Pull Request.
+
+Cette intégration permet de conserver le processus de validation mis en place lors du premier jour du TP. La CI doit notamment être exécutée avec succès avant la fusion de la Pull Request.
+
+Le pipeline CD constitue ainsi une nouvelle étape dans l'industrialisation du projet VinciTasks : après les vérifications automatiques du code, la construction et la publication de l'image Docker peuvent être automatisées.
+
+[Voir le fichier cd.yml](/vincitasks/.github/workflows/cd.yml)
+
+
+**Capture d'écran à insérer : Pull Request de fusion du workflow CD**
+
+### 4.3. Comparaison des tailles des images Docker
+
+Les tailles suivantes ont été relevées après la construction des images :
+
+| Image Docker | Taille affichée par Docker | Taille supplémentaire affichée |
+|---|---:|---:|
+| `python:3.12` | 1,62 Go | 416 Mo |
+| `python:3.12-slim` | 196 Mo | 47,3 Mo |
+
+On constate une différence importante entre les deux images.
+
+L'image basée sur `python:3.12-slim` est nettement plus légère que celle basée sur `python:3.12`.
+
+Cette différence s'explique par le fait que la variante Slim est une version allégée de l'image Python standard. Elle contient moins de composants et de dépendances système non indispensables à l'exécution de l'application.
+
+Le recours à une image plus légère présente plusieurs avantages :
+
+- **Réduction de l'espace disque utilisé :** l'image occupe moins de place sur le système.
+- **Téléchargements plus rapides :** le transfert de l'image est moins volumineux.
+- **Déploiements plus efficaces :** les temps de récupération et de distribution de l'image peuvent être réduits.
+- **Réduction de la surface d'attaque :** moins de composants présents dans l'image signifie potentiellement moins de vulnérabilités exploitables.
+
+La variante Slim constitue donc un choix intéressant pour optimiser les images Docker destinées à être utilisées dans un environnement de production.
+
+Il reste toutefois nécessaire de vérifier que toutes les dépendances système indispensables à l'application sont bien présentes.
+
+![](/vincitasks/preuves/TP2/A/preuve_TP2_tailles_dockerfile.png)
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
