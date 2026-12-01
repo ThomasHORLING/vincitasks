@@ -42,6 +42,11 @@ Pour la partie C, beaucoup de difficultées au niveau de la syntaxe et au niveau
 
 ## Jour 2 – Build, versionnement et déploiement continu
 
+vincitasks:local 1.62GB 416MB avec python 3.12
+vincitasks:local 196MB 47.3MB avec python 3.12-slim
+
+L'image slim est beaucoup plus petite car c'est une version qui a été allégé, ainsi permettant de reduire ca taille, ainsi que son espace d'attaque
+
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
 ## Jour 4 – DAST, non-régression, performance du pipeline

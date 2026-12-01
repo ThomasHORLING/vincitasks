@@ -1,20 +1,20 @@
 FROM python:3.12-slim AS build
-
-WORKDIR /app
-COPY requirements*.txt .
+WORKDIR /src
+COPY requirements.txt .
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
-
 FROM python:3.12-slim
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION} \
+    VINCITASKS_DB=/tmp/vincitasks.db \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
-ARG APP_VERSION
-ENV APP_VERSION=${APP_VERSION}
-
-ENV VINCITASKS_DB=/tmp/vincitasks.db
+RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin appuser
 
 COPY --from=build /install /usr/local
 WORKDIR /app
-COPY /app ./app
+COPY app ./app
 COPY wsgi.py .
 
 USER 10001
