@@ -19,7 +19,8 @@ Le dépôt a ensuite été initialisé localement avec Git, puis synchronisé av
 
 Cette première étape permet de centraliser le code source et de disposer d'un historique des modifications. Elle constitue également le point de départ de la mise en place d'un processus de développement collaboratif et sécurisé.
 
-Puis des fichiers CODEOWNERS et pr_pull_template.md sont créé dans le fichier .github, pour but d'assigner des propriétaires a certaines partie du code ainsi que d'avoir un template de commentaire de Pull Request.
+Puis des fichiers CODEOWNERS et pr_pull_template.md sont créé dans le fichier .github, pour but d'assigner des propriétaires a certaines partie du code ainsi que d'avoir un template de commentaire de Pull Request
+
 
 [Voir template](/vincitasks/.github/pull_request_template.md)
 [Voir fichier codeowners](/vincitasks/.github/CODEOWNERS)
