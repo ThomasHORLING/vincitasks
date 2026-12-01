@@ -389,9 +389,9 @@ L’environnement de production permet ainsi de conserver un contrôle humain av
 
 Les branches et les tags autorisés ont également été configurés afin de limiter les déploiements aux versions prévues.
 
-![Configuration de l’environnement recette](preuves/TP2/B/preuve_TP2_Environnements_recette.png)
+![Configuration de l’environnement recette](/preuves/TP2/B/preuve_TP2_Environnements_recette.png)
 
-![Configuration de l’environnement production](preuves/TP2/B/preuve_TP2_Environnements_production.png)
+![Configuration de l’environnement production](/preuves/TP2/B/preuve_TP2_Environnements_production.png)
 
 
 
@@ -459,7 +459,7 @@ Après approbation, le workflow effectue les mêmes opérations principales que 
 
 Le recours au même digest pour les deux environnements garantit que l’image testée en recette est exactement celle qui est déployée en production. Cela évite les différences entre les versions utilisées pendant les différentes étapes du processus.
 
-![Attente de l'approbation production](preuves/TP2/B/preuve_TP2_Environnements_review.png)
+![Attente de l'approbation production](/preuves/TP2/B/preuve_TP2_Environnements_review.png)
 
 
 ## 5.5. Résumé du déploiement
