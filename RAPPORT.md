@@ -34,7 +34,7 @@ Afin de sécuriser la branche `main` et d'éviter l'intégration de modification
 
 Les règles retenues sont les suivantes :
 
-![](/vincitasks/preuves/TP1/A/preuve_tp1_protection_branche.png)
+![](/preuves/TP1/A/preuve_tp1_protection_branche.png)
 
 - **Require a pull request before merging :** impose le passage par une Pull Request avant toute intégration dans la branche principale. Cela permet d'éviter les modifications directes et de mettre en place une étape de vérification du code avant sa fusion.
 
