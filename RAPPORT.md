@@ -1223,6 +1223,74 @@ En revanche, les résultats effectifs de la nouvelle exécution (Semgrep, Bandit
 Cette distinction est importante pour que le rapport présente fidèlement les opérations réellement réalisées et ne confonde pas une configuration préparée avec une configuration déjà publiée et vérifiée.
 
 
+1. Problèmes détectés par Bandit (SAST)
+Bandit a détecté 3 problèmes de sévérité moyenne.
+N°	Identifiant	Fichier / ligne	Problème détecté	Sévérité
+1	B104	wsgi.py:6	Utilisation de 0.0.0.0, qui expose le serveur sur toutes les interfaces réseau.	Medium
+2	B608	app/routes.py:68	Construction d'une requête SQL par concaténation de chaînes, pouvant entraîner une injection SQL.	Medium
+3	B506	app/routes.py:76	Utilisation de yaml.load() avec yaml.Loader, permettant potentiellement le chargement d'objets Python dangereux.	Medium
 
+2. Vulnérabilités des dépendances Python (pip-audit)
+L'analyse a remonté 25 occurrences de vulnérabilités dans 4 dépendances. Certaines vulnérabilités sont répétées dans le résultat.
+N°	Bibliothèque	Version installée	Identifiant(s) de vulnérabilité	Version(s) corrective(s) indiquée(s)
+4	Flask	3.0.3	PYSEC-2026-2151	3.1.3
+5	Werkzeug	3.0.3	PYSEC-2026-2045	3.0.6
+6	Werkzeug	3.0.3	PYSEC-2026-1860	3.0.6
+7	Werkzeug	3.0.3	PYSEC-2026-2046	3.1.4
+8	Werkzeug	3.0.3	PYSEC-2026-2044	3.1.5
+9	Werkzeug	3.0.3	PYSEC-2026-2320	3.1.6
+10	Werkzeug	3.0.3	PYSEC-2026-3417	3.0.6
+11	Werkzeug	3.0.3	PYSEC-2026-4312	3.1.9
+12	Jinja2	3.1.4	PYSEC-2026-1475	3.1.5
+13	Jinja2	3.1.4	PYSEC-2026-1472	3.1.5
+14	Jinja2	3.1.4	PYSEC-2026-1471	3.1.6
+15	Requests	2.31.0	PYSEC-2026-1873	2.32.0
+16	Requests	2.31.0	PYSEC-2026-1872	2.32.4
+17	Requests	2.31.0	PYSEC-2026-2275	2.33.0
+
+Les lignes répétées dans ton résultat pip-audit ne sont pas reprises ici comme de nouvelles vulnérabilités distinctes.
+3. Vulnérabilité système détectée par Trivy
+Trivy a identifié une vulnérabilité dans une bibliothèque système de l'image Docker.
+N°	Bibliothèque	Identifiant CVE	Version installée	Version corrigée	Sévérité
+18	libzstd1	CVE-2026-124851	1.5.7+dfsg-1	1.5.7+dfsg-1+deb13u1	HIGH
+
+Description : vulnérabilité de divulgation d'informations liée à un tampon non initialisé dans Zstandard.
+4. Secret détecté par Trivy
+N°	Fichier / ligne	Type de secret	Identifiant de détection	Sévérité
+19	app/config.py:13	Clé d'accès AWS (AWS Access Key ID)	aws-access-key-id	CRITICAL
+
+Description : une valeur ressemblant à une clé d'accès AWS est intégrée directement dans le code source comme valeur par défaut d'une variable d'environnement.
+
+Risque : si cette clé est réelle et active, elle pourrait permettre un accès non autorisé aux ressources associées.
+
+5. Récapitulatif général
+Outil	Catégorie	Nombre de problèmes / occurrences	Sévérité
+Bandit	Code Python	3	3 Medium
+pip-audit	Dépendances Python	25 occurrences, 17 avis distincts	À vérifier individuellement
+Trivy	Bibliothèques système Docker	1	1 High
+Trivy	Détection de secrets	1	1 Critical
+
+Bilan de l'analyse
+22
+Problèmes ou avis distincts recensés en regroupant les doublons pip-audit (3 Bandit + 17 avis pip-audit + 1 CVE système + 1 secret).
+
+Problèmes Bandit
+
+3
+
+Avis pip-audit distincts
+
+17
+
+CVE système Trivy
+
+1
+
+Secret critique Trivy
+
+1
+
+
+Remarque : les 22 éléments correspondent aux détections distinctes dans les sorties fournies, pas nécessairement à 22 failles exploitables indépendamment. Les niveaux de sévérité des avis pip-audit ne figurent pas dans ton extrait : il ne faut donc pas leur attribuer arbitrairement un niveau HIGH ou CRITICAL .
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
