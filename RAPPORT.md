@@ -455,29 +455,176 @@ Après approbation, le workflow effectue les mêmes opérations principales que 
 - Lancement du conteneur avec le script `deploy.sh`.
 - Vérification de l’application avec le script `smoke-test.sh`.
 
-![](/preuves/TP2/B/preuve_TP2_pipeline_deployment.png)
+![](/preuves/TP2/B/preuve_TP2_1.1.0.png)
 
 Le recours au même digest pour les deux environnements garantit que l’image testée en recette est exactement celle qui est déployée en production. Cela évite les différences entre les versions utilisées pendant les différentes étapes du processus.
 
-![Attente de l'approbation production](/preuves/TP2/B/preuve_TP2_Environnements_review.png)
+# 6. TP 2C – Gestion des releases et retour arrière
+
+## 6.1. Mise en place de la Release automatique
+
+[Voir cd.yml](/.github/workflows/cd.yml)
+
+Afin de compléter le pipeline de déploiement continu, un mécanisme de création automatique des Releases GitHub a été ajouté au workflow `cd.yml`.
+
+L'objectif est de pouvoir créer automatiquement une Release lorsqu'une nouvelle version de l'application est publiée sous forme de tag Git.
+
+Pour cela, un job nommé `release` a été ajouté au workflow. Celui-ci est exécuté uniquement lorsque le déclencheur correspond à un tag commençant par `v`, grâce à la condition suivante :
+
+```yaml
+if: startsWith(github.ref, 'refs/tags/v')
+```
+
+Ce job dépend des étapes précédentes du pipeline, notamment de la construction de l'image Docker ainsi que des déploiements en recette et en production. Cela permet de s'assurer que la Release n'est créée que lorsque les étapes de déploiement ont été réalisées correctement.
+
+Une permission supplémentaire `contents: write` a également été configurée afin d'autoriser GitHub Actions à créer une Release dans le dépôt.
+
+La création de la Release est effectuée à l'aide de la commande suivante :
+
+```yaml
+- run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
+  env:
+    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+```
+
+L'option `--generate-notes` permet de générer automatiquement les notes de version à partir des modifications apportées depuis la dernière Release.
+
+L'option `--verify-tag` permet de vérifier que le tag associé à la Release existe bien.
+
+### 6.1.1. Publication de la version 1.1.0
+
+La version `1.1.0` de VinciTasks a été choisie pour cette nouvelle publication.
+
+Cette version contient notamment la fonctionnalité de gestion des priorités des tâches qui a été développée lors du premier jour du TP.
+
+Le passage de la version `1.0.0` à `1.1.0` correspond à une augmentation mineure.
+
+En effet, cette évolution ajoute une nouvelle fonctionnalité à l'application sans modifier les fonctionnalités déjà existantes.
+
+La version majeure reste donc à `1`, tandis que la version mineure passe de `0` à `1`.
+
+La création de cette Release permet de conserver un historique des versions de l'application et de faciliter leur identification.
+
+![](/preuves/TP2/C/preuve_TP2_Release.png)
 
 
-## 5.5. Résumé du déploiement
+---
 
-Pour faciliter le suivi des déploiements, une synthèse est également générée à la fin du workflow dans le résumé GitHub Actions.
+## 6.2. Mise en place du workflow de retour arrière
 
-Cette synthèse contient plusieurs informations importantes :
+[Voir rollback.yml](/.github/workflows/rollback.yml)
 
-- Le nom de l’image Docker déployée.
-- La version de l’application.
-- Le commit Git associé au déploiement.
-- L’auteur du commit.
+Afin de pouvoir réagir rapidement à un problème rencontré en production, un workflow spécifique de retour arrière a été créé.
 
-Ces informations permettent de retrouver rapidement quelle version de l’application a été mise en production et à partir de quel changement elle a été construite.
+L'objectif de ce workflow est de pouvoir restaurer une ancienne version de l'application sans devoir reconstruire une nouvelle image Docker.
 
-Le résumé constitue ainsi une trace du déploiement et facilite le suivi des différentes versions de l’application.
+Pour cela, un fichier `rollback.yml` a été ajouté dans le dossier `.github/workflows/`.
 
-a
+Contrairement au workflow de déploiement classique, celui-ci est déclenché manuellement grâce à `workflow_dispatch`.
+
+Une entrée obligatoire appelée `version` permet de renseigner la version de l'application à restaurer.
+
+Le workflow utilise également l'environnement GitHub `production`. Cela permet de conserver le système d'approbation manuelle déjà configuré précédemment pour les déploiements en production.
+
+### 6.2.1. Vérification et récupération de l'image Docker
+
+Avant de procéder au déploiement, le workflow vérifie que l'image correspondant à la version demandée existe bien sur GitHub Container Registry (GHCR).
+
+L'image utilisée suit le format suivant :
+
+```text
+ghcr.io/thomashorling/vincitasks:<version>
+```
+
+Une vérification est effectuée avec la commande `docker manifest inspect`.
+
+Si l'image demandée n'existe pas, le workflow affiche une erreur explicite et interrompt son exécution.
+
+Dans le cas contraire, l'image est téléchargée avec la commande `docker pull`.
+
+Cette vérification permet d'éviter de lancer un déploiement avec une version qui n'aurait pas été publiée sur le registre Docker.
+
+### 6.2.2. Déploiement et test de fonctionnement
+
+Une fois l'image récupérée, le workflow utilise les scripts déjà créés lors de la partie TP2B :
+
+- **deploy.sh :** permet de lancer le conteneur Docker à partir de la version demandée.
+- **smoke-test.sh :** permet de vérifier que l'application fonctionne correctement après son lancement.
+
+Le test de fumée vérifie notamment que le point d'accès `/health` répond correctement et que la version retournée par l'application correspond bien à celle demandée.
+
+Le script effectue plusieurs tentatives espacées de deux secondes afin de laisser le temps à l'application de démarrer.
+
+Cette organisation permet de réutiliser les mécanismes de déploiement déjà mis en place et de conserver les mêmes vérifications lors d'un déploiement classique ou d'un retour arrière.
+
+
+---
+
+## 6.3. Exercice d'incident : retour de la version 1.1.0 vers 1.0.0
+
+Afin de vérifier le bon fonctionnement du workflow de retour arrière, un exercice d'incident a été réalisé.
+
+Le scénario consiste à simuler un problème rencontré sur la version `1.1.0` de VinciTasks, qui est déclarée défectueuse par le support.
+
+La décision est alors prise de revenir à la version précédente `1.0.0`, considérée comme la version stable à restaurer.
+
+### 6.3.1. Déclenchement du retour arrière
+
+Dans un premier temps, l'heure de la décision de retour arrière a été relevée.
+
+**Heure de la décision : [À compléter]**
+
+Depuis l'interface GitHub, le workflow `Rollback production` a ensuite été lancé dans l'onglet Actions.
+
+La version `1.0.0` a été renseignée dans le champ obligatoire `version`.
+
+Après le lancement du workflow, GitHub a demandé une approbation pour accéder à l'environnement `production`.
+
+Une fois cette approbation effectuée, le workflow a pu continuer son exécution et procéder au téléchargement de l'image Docker correspondant à la version `1.0.0`.
+
+### 6.3.2. Vérification du retour en production
+
+Après le téléchargement de l'image, le script `deploy.sh` a été exécuté afin de redémarrer l'application avec l'ancienne version.
+
+Le script `smoke-test.sh` a ensuite été lancé afin de vérifier que l'application était de nouveau fonctionnelle.
+
+Le test vérifie notamment que le point d'accès `/health` répond correctement et que la version retournée correspond bien à `1.0.0`.
+
+L'heure de réussite du test de fumée a été relevée :
+
+
+
+![](/preuves/TP2/C/preuve_TP2_rollback.png)
+
+
+### 6.3.3. Mesure du temps de restauration
+
+Dans ce scénario, la version 1.1.0 est déclarée défectueuse par le support. La décision est donc prise de revenir à la version précédente, la 1.0.0, afin de rétablir le bon fonctionnement de l'application en production.
+
+La procédure de retour arrière a été réalisée en suivant les étapes suivantes :
+
+1. La décision de revenir à la version 1.0.0 a été prise à 16h24.
+2. Le workflow **Rollback production** a été lancé depuis l'onglet Actions de GitHub, avec la version `1.0.0` en paramètre. Le déploiement a ensuite été approuvé pour l'environnement de production.
+3. Une fois le déploiement terminé, le smoke test a été exécuté et a confirmé le bon fonctionnement de l'application à 16h24.
+
+Les horaires relevés permettent de calculer le temps total nécessaire pour retrouver une application fonctionnelle en production.
+
+| Événement | Heure |
+|---|---|
+| Décision de retour arrière | 16h24 |
+| Smoke test réussi | 16h24 |
+| Temps total de restauration | 11 secondes |
+
+Le temps de restauration mesuré est donc de **11 secondes**. Ce résultat montre que le mécanisme de rollback permet de revenir rapidement à une version fonctionnelle de l'application.
+
+Deux améliorations pourraient permettre de réduire encore ce temps de restauration :
+
+- **Automatiser la détection des anomalies :** mettre en place une surveillance automatique de l'application afin de détecter rapidement les erreurs après un déploiement et de déclencher plus rapidement une procédure de retour arrière.
+- **Optimiser le déploiement :** conserver les images Docker précédentes à disposition et améliorer leur récupération et leur démarrage afin de limiter le temps nécessaire au redéploiement.
+
+Cette expérience montre l'importance de conserver les versions précédentes de l'application et de disposer d'un mécanisme de rollback opérationnel pour limiter l'indisponibilité du service en cas de problème.
+
+
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
