@@ -612,19 +612,114 @@ Les horaires relevés permettent de calculer le temps total nécessaire pour ret
 | Événement | Heure |
 |---|---|
 | Décision de retour arrière | 16h24 |
-| Smoke test réussi | 16h24 |
-| Temps total de restauration | 11 secondes |
+| Smoke test réussi | 16h26 |
+| Temps total de restauration | 2 min 40 secondes |
 
-Le temps de restauration mesuré est donc de **11 secondes**. Ce résultat montre que le mécanisme de rollback permet de revenir rapidement à une version fonctionnelle de l'application.
+Le temps de restauration mesuré est donc de **11 secondes**, mais avec le temps que le deploiement soit acceptée par quelqu'un d'autorisée, le temps final augmente de **2 minutes**. Ce résultat montre que le mécanisme de rollback permet de revenir rapidement à une version fonctionnelle de l'application, mais que le temps principale de la resturation est prise par la temps d'accepter l'action selon less règles.
 
 Deux améliorations pourraient permettre de réduire encore ce temps de restauration :
 
-- **Automatiser la détection des anomalies :** mettre en place une surveillance automatique de l'application afin de détecter rapidement les erreurs après un déploiement et de déclencher plus rapidement une procédure de retour arrière.
+- **Notification :** Mise en place d'une notification pour prevenir lors d'un besoin d'action humaine pour autoriser le deploiement. Cela permettrais d'identifier et d'executer l'action plus rapidement, ainsi réduisant le temps qu'il soit effectuer. 
 - **Optimiser le déploiement :** conserver les images Docker précédentes à disposition et améliorer leur récupération et leur démarrage afin de limiter le temps nécessaire au redéploiement.
 
 Cette expérience montre l'importance de conserver les versions précédentes de l'application et de disposer d'un mécanisme de rollback opérationnel pour limiter l'indisponibilité du service en cas de problème.
 
+## 6.4 Difficultées rencontrées
+
+La mise en place de la pipeline de CD release et l'écriture de la pipeline de rollback a été difficile, beaucoup de recherches ont du être effectuée
+
+Un problème au niveau du Smoke Test a été identifièe, il y avait une erreur dans le script qui a du être corrigée
+
+[Voir smoke-test.sh](/scripts/smoke-test.sh)
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
+
+
+| Fichier et ligne | Règles gitleaks | Vrai secret ou faux positif | Justification |
+|---|---|---|---|
+| app/config.py, ligne 10| generic-api-key | vrai secret (Storage_access_key) | Ceci est un vrai secret, une clé permettant d'accéder au stockage |
+
+
+Bandit trouve, en plus de la clé spécifique que Gitleaks a trouvé, de nombreux problèmes de sécurité dans le code python
+
+Gitleaks et Bandit ne trouvent pas nécessairement les mêmes éléments.
+
+Gitleaks est spécialisé dans la recherche de secrets présents dans les fichiers et dans l'historique Git. Il recherche notamment les mots de passe, les clés API et les tokens qui pourraient avoir été accidentellement publiés.
+
+Bandit, quant à lui, analyse le code Python afin de détecter différentes vulnérabilités de sécurité. Dans notre analyse, il a notamment détecté deux alertes B105 concernant des chaînes de caractères qui ressemblent à des mots de passe ou à des clés secrètes.
+
+Les deux outils peuvent donc détecter certains éléments identiques, comme les clés secrètes présentes dans app/config.py, mais ils peuvent aussi trouver des problèmes différents.
+
+Procédure :
+
+1. Que faire en premier ?
+La première action serait de considérer les secrets comme compromis, car ils ont été enregistrés dans le dépôt Git.
+
+Il faudrait immédiatement :
+- Identifier tous les secrets exposés : SECRET_KEY, STORAGE_ACCESS_KEY_ID et STORAGE_SECRET_ACCESS_KEY.
+- Identifier les services et les comptes associés à ces clés.
+- Révoquer ou désactiver en priorité les clés d'accès au stockage exposées, puis générer de nouvelles clés sécurisées.
+
+2. Dans quel ordre intervenir ?
+L'équipe suivrait les étapes suivantes :
+
+| Ordre	| Action | Objectif |
+| --- | --- | --- |
+
+1	Identifier les secrets exposés et les services concernés.	Connaître l'étendue de la fuite.
+2	Révoquer les anciennes clés et les identifiants compromis.	Empêcher toute utilisation frauduleuse.
+3	Générer de nouveaux secrets.	Remplacer les informations compromises.
+4	Stocker les nouveaux secrets dans des variables d'environnement ou un gestionnaire de secrets.	Éviter de les enregistrer directement dans le code.
+5	Mettre à jour la configuration de l'application et redéployer.	Assurer le fonctionnement avec les nouveaux secrets.
+6	Examiner les journaux d'activité et les accès au stockage.	Vérifier si les anciennes clés ont été utilisées frauduleusement.
+7	Nettoyer le dépôt Git si nécessaire.	Éviter que les secrets restent visibles dans l'historique.
+
+3. Qui prévenir ?
+Les personnes suivantes devraient être informées :
+- Le responsable technique ou DevOps : pour coordonner les actions techniques et sécuriser l'application.
+- Le responsable sécurité : pour évaluer la gravité de l'incident et suivre les investigations.
+- L'équipe de développement : pour corriger le code et éviter que les secrets soient à nouveau enregistrés.
+- Le responsable du service de stockage : pour révoquer les clés et vérifier les accès.
+- Le responsable de l'organisation : pour être informé de l'incident et décider des éventuelles mesures supplémentaires.
+Si des données personnelles ont pu être consultées ou compromises, le responsable de la protection des données (DPO) doit également être prévenu afin d'évaluer les obligations de notification applicables.
+
+4. Comment vérifier qu'aucun usage frauduleux n'a eu lieu ?
+L'équipe devrait examiner les journaux d'activité du service de stockage et les historiques d'authentification.
+
+Elle vérifierait notamment :
+- Les connexions provenant d'adresses IP inhabituelles.
+- Les accès effectués à des horaires inhabituels.
+- Les téléchargements ou modifications de fichiers non autorisés.
+- Les créations de nouveaux utilisateurs ou de nouvelles clés d'accès.
+- Les volumes de données transférés anormalement élevés.
+- Les éventuelles tentatives de connexion échouées ou réussies avec les anciennes clés.
+Il faudrait également vérifier les journaux de l'application et les événements de sécurité disponibles auprès du fournisseur de stockage.
+
+Si aucune activité suspecte n'est détectée, cela ne garantit pas totalement qu'il n'y a pas eu de fraude : certains services ne conservent pas tous les événements ou les journaux peuvent être incomplets.
+
+5. Faut-il réécrire l'historique Git ?
+La réécriture de l'historique Git peut être envisagée pour supprimer les secrets des anciens commits, mais elle ne doit pas être considérée comme la première mesure de sécurité.
+
+Avantages :
+- Supprimer les secrets des anciens commits accessibles dans le dépôt.
+- Réduire les risques qu'une personne retrouve les anciennes valeurs dans l'historique.
+- Nettoyer le dépôt pour éviter de conserver des informations sensibles.
+
+Risques :
+- Modifier l'historique peut perturber le travail des développeurs.
+- Les autres collaborateurs devront parfois récupérer à nouveau le dépôt.
+- Les branches et les Pull Requests peuvent être affectées.
+- Des erreurs pendant la manipulation peuvent entraîner une perte de références ou de commits.
+
+Limites :
+Même après la réécriture de l'historique Git, les secrets peuvent encore exister :
+- Dans les clones locaux des collaborateurs.
+- Dans les forks du dépôt.
+- Dans les sauvegardes.
+- Dans les logs de CI/CD.
+- Dans les caches ou autres copies du dépôt.
+La réécriture de l'historique ne rend donc pas un secret à nouveau sûr. Une clé qui a été exposée doit être considérée comme compromise, même si elle est ensuite supprimée de Git.
+
+Décision : l'équipe révoquerait d'abord les secrets compromis et les remplacerait. Ensuite, elle pourrait réécrire l'historique Git pour supprimer les anciennes valeurs, après coordination avec les développeurs et sauvegarde du dépôt.
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
