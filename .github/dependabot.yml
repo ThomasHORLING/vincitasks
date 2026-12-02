@@ -1,0 +1,37 @@
+
+# Version de la configuration Dependabot
+version: 2
+
+updates:
+
+  # Surveillance des dépendances Python (pip)
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # Branche principale du projet
+    target-branch: "main"
+    # Nom des PR créées par Dependabot
+    labels:
+      - "dependencies"
+      - "python"
+
+  # Surveillance des actions GitHub utilisées dans les workflows
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    target-branch: "main"
+    labels:
+      - "dependencies"
+      - "github-actions"
+
+  # Surveillance des images Docker utilisées dans le Dockerfile
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    target-branch: "main"
+    labels:
+      - "dependencies"
+      - "docker"
