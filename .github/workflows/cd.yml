@@ -78,6 +78,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Deploy to recette
+        env:
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
         run: |
           bash scripts/deploy.sh recette \
             "ghcr.io/${GITHUB_REPOSITORY,,}@${{ needs.image.outputs.image }}"
@@ -108,6 +110,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Deploy to production
+        env:
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
         run: |
           bash scripts/deploy.sh production \
             "ghcr.io/${GITHUB_REPOSITORY,,}@${{ needs.image.outputs.image }}"
