@@ -634,6 +634,7 @@ Un problème au niveau du Smoke Test a été identifièe, il y avait une erreur 
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
+
 ## 7. TP 3A – Détection et gestion des secrets
 
 ### 7.1. Inventaire des secrets avec Gitleaks
@@ -1023,7 +1024,204 @@ La mise en place de `.gitleaksignore` a également demandé une attention partic
 
 Enfin, la configuration des workflows GitHub Actions a nécessité plusieurs adaptations, notamment concernant les permissions, les variables d'environnement et l'épinglage des actions par SHA complet.
 
-Ces différentes étapes ont permis de mieux comprendre l'importance de la gestion des secrets et de l'intégration des contrôles de sécurité directement dans un pipeline CI/CD.
+
+
+
+### 7.8. Compléter le workflow de sécurité avec les analyses SAST, SCA et image
+
+La suite du travail consiste à compléter le workflow `security.yml` afin de ne plus limiter les contrôles à la détection des secrets. Plusieurs outils complémentaires sont ajoutés pour analyser le code source, les dépendances Python et l'image Docker.
+
+Le workflow doit être déclenché dans les situations suivantes :
+
+- Lors d'un `push` sur la branche `main`.
+- Lors d'une `pull_request` ciblant `main`.
+- Automatiquement chaque lundi à 6 h UTC avec `schedule` et l'expression cron `0 6 * * 1`.
+- Manuellement depuis l'onglet Actions grâce à `workflow_dispatch`.
+
+Les contrôles sont séparés en jobs indépendants. En l'absence de dépendance `needs` entre eux, GitHub Actions peut les exécuter en parallèle. Cette organisation permet de lancer plusieurs analyses au même moment et de consulter séparément leurs résultats.
+
+Le workflow est organisé autour des cinq jobs suivants :
+
+| Job | Outil | Rôle | Bloquant ? |
+|---|---|---|---|
+| `secrets` | Gitleaks | Recherche les secrets dans les fichiers et l'historique Git. | Oui |
+| `sast` | Semgrep | Analyse statiquement le code et produit un rapport SARIF. | Non pour les alertes du rapport |
+| `bandit` | Bandit | Recherche les mauvaises pratiques de sécurité dans le code Python. | Oui |
+| `sca` | pip-audit et Trivy | Vérifie les dépendances Python et les vulnérabilités du système de fichiers. | Oui |
+| `image` | Docker et Trivy | Construit et analyse l'image, puis génère un SBOM. | Oui |
+
+#### 7.8.1. Analyse SAST avec Semgrep
+
+Le job `sast` utilise Semgrep dans un conteneur Docker afin d'analyser le code source du projet.
+
+Deux configurations sont utilisées : `p/python`, pour rechercher des problèmes liés au langage Python, et `p/owasp-top-ten`, pour rechercher des problèmes correspondant aux principales catégories de risques applicatifs OWASP.
+
+La commande génère un rapport au format SARIF dans le fichier `semgrep.sarif`. Ce rapport est ensuite transmis à GitHub Code Scanning avec l'action `github/codeql-action/upload-sarif`.
+
+La permission `security-events: write` est nécessaire pour autoriser le dépôt du rapport dans l'onglet Security de GitHub.
+
+Cette étape permet de centraliser les résultats de l'analyse dans GitHub et, selon la configuration, de les afficher directement dans les Pull Requests.
+
+[Voir le workflow security.yml](/.github/workflows/security.yml)
+
+**Preuve : exécution du job Semgrep et génération du rapport SARIF**
+
+[Capture d'écran à insérer]
+
+**Preuve : résultats Semgrep dans Security / Code scanning**
+
+[Capture d'écran à insérer]
+
+#### 7.8.2. Analyse du code Python avec Bandit
+
+Le job `bandit` installe l'outil Bandit puis lance l'analyse avec la commande suivante :
+
+```bash
+bandit -r app wsgi.py --severity-level medium
+```
+
+L'option `-r` permet d'analyser récursivement le répertoire `app`, tandis que `wsgi.py` est également analysé. Le seuil `medium` demande à Bandit de retenir les alertes de gravité moyenne ou élevée.
+
+Cette analyse reprend les problèmes identifiés lors de l'inventaire initial, notamment l'écoute sur toutes les interfaces réseau, la construction d'une requête SQL par concaténation et l'utilisation de `yaml.load` avec un chargeur non sûr pour des données non fiables.
+
+Le job est configuré comme bloquant : si Bandit retourne un code d'erreur, le contrôle échoue et le résultat peut empêcher la validation de la Pull Request lorsque le status check est rendu obligatoire.
+
+| Fichier | Règle Bandit | Problème identifié | Gravité |
+|---|---|---|---|
+| `wsgi.py`, ligne 6 | B104 | Écoute sur `0.0.0.0`, donc sur toutes les interfaces réseau. | À confirmer dans la sortie Bandit |
+| `app/config.py`, ligne 8 | B105 | Valeur ressemblant à un secret codée en dur. | À confirmer dans la sortie Bandit |
+| `app/config.py`, ligne 10 | B105 | Valeur ressemblant à un secret codée en dur. | À confirmer dans la sortie Bandit |
+| `app/routes.py`, ligne 62 (rapport initial) | B608 | Construction d'une requête SQL par concaténation. | À confirmer dans la sortie Bandit |
+| `app/routes.py`, ligne 69 (dépôt consulté) | B506 | Utilisation de `yaml.load` avec `yaml.Loader`. | À confirmer dans la sortie Bandit |
+
+Les numéros de ligne peuvent évoluer lorsque le code est modifié. Les gravités définitives doivent être reprises depuis le rapport de l'exécution réellement effectuée, et non déduites uniquement du code source.
+
+[Voir le fichier routes.py](/app/routes.py)
+
+**Preuve : résultat du job Bandit dans GitHub Actions**
+
+[Capture d'écran à insérer]
+
+#### 7.8.3. Analyse des dépendances avec pip-audit et Trivy
+
+Le job `sca` réalise une analyse des dépendances du projet à l'aide de deux outils complémentaires.
+
+La première vérification est effectuée avec `pip-audit` :
+
+```bash
+pip-audit -r requirements.txt
+```
+
+Cette commande examine les dépendances Python déclarées dans `requirements.txt` et recherche les versions associées à des vulnérabilités connues. Lorsqu'une vulnérabilité est identifiée, l'outil fournit notamment le paquet concerné et l'identifiant de la vulnérabilité, par exemple un identifiant CVE lorsqu'il est disponible.
+
+Une deuxième analyse est effectuée avec Trivy en mode `fs`, c'est-à-dire sur le système de fichiers du dépôt. Les paramètres retenus ciblent les vulnérabilités de sévérité `HIGH` et `CRITICAL`, ignorent celles pour lesquelles aucun correctif n'est disponible avec `ignore-unfixed: true`, et utilisent `exit-code: "1"` pour faire échouer le job lorsqu'une vulnérabilité correspondant aux critères est trouvée.
+
+Le fichier `requirements.txt` du dépôt contient notamment Flask, Werkzeug, Jinja2, Gunicorn, PyYAML et Requests. Les versions déclarées doivent donc être vérifiées par les outils au moment de l'exécution : il ne faut pas déduire la présence d'une CVE sans consulter le résultat de `pip-audit` ou de Trivy.
+
+[Voir requirements.txt](/requirements.txt)
+
+**Preuve : résultats de pip-audit et Trivy dans le job SCA**
+
+[Capture d'écran à insérer]
+
+#### 7.8.4. Construction et analyse de l'image Docker
+
+Le job `image` commence par construire l'image à partir du `Dockerfile` du projet. L'image est identifiée avec le SHA du commit afin de pouvoir associer le résultat de l'analyse à une version précise du code.
+
+Trivy analyse ensuite cette image en recherchant les vulnérabilités de sévérité `HIGH` et `CRITICAL`. Le paramètre `ignore-unfixed: true` permet d'ignorer les vulnérabilités sans correctif disponible. Avec `exit-code: "1"`, une vulnérabilité correspondant à ces critères rend le job bloquant.
+
+Une deuxième exécution de Trivy génère un SBOM au format CycloneDX dans le fichier `sbom.cdx.json`. Un SBOM, ou Software Bill of Materials, est un inventaire des composants présents dans l'image, notamment les bibliothèques et dépendances utilisées.
+
+Le fichier est ensuite archivé comme artefact GitHub Actions avec une durée de conservation de 90 jours. Il peut ainsi être téléchargé depuis la page de l'exécution du workflow pour conserver une trace des composants de l'image analysée.
+
+[Voir le Dockerfile](/Dockerfile)
+
+**Preuve : construction et scan de l'image Docker**
+
+[Capture d'écran à insérer]
+
+**Preuve : génération et archivage du fichier SBOM**
+
+[Capture d'écran à insérer]
+
+#### 7.8.5. Épinglage des actions et alertes GitHub Advanced Security
+
+Après l'ajout des nouveaux jobs, le bot `github-advanced-security` a commenté la Pull Request pour signaler plusieurs références d'actions GitHub utilisant des tags de version modifiables.
+
+La règle signalée est `github-actions-mutable-action-tag`. Elle indique qu'une référence telle que `@v3` ou `@v4` peut théoriquement être déplacée vers un autre commit par le propriétaire de l'action. Dans ce cas, le code exécuté pourrait changer sans modification du fichier YAML du dépôt.
+
+Pour limiter ce risque, les actions externes doivent être référencées par un SHA complet de 40 caractères, avec un commentaire indiquant la version correspondante. Il faut utiliser le SHA propre à chaque action et vérifier qu'il correspond bien à la version indiquée.
+
+Le bot a notamment signalé les références utilisées pour l'envoi du rapport SARIF, les scans Trivy et l'archivage du SBOM. Ces alertes concernent la sécurisation de la chaîne d'approvisionnement du workflow ; elles ne correspondent pas à des CVE détectées dans l'application VinciTasks.
+
+Les images Docker utilisées directement dans des commandes `docker run`, comme Semgrep ou Gitleaks, sont également référencées par des tags dans la configuration. Pour renforcer la reproductibilité, elles peuvent être épinglées par digest SHA-256 après vérification du digest officiel.
+
+**Preuve : commentaires de github-advanced-security sur les tags d'actions modifiables**
+
+[Capture d'écran à insérer]
+
+### 7.9. Rendre les contrôles de sécurité obligatoires sur main
+
+La dernière étape demandée consiste à rendre certains contrôles de sécurité obligatoires avant l'intégration d'une Pull Request dans la branche `main`.
+
+Les status checks à rendre obligatoires sont ceux correspondant aux jobs suivants :
+
+- `secrets` : détection des secrets avec Gitleaks.
+- `bandit` : analyse de sécurité du code Python.
+- `sca` : analyse des dépendances avec pip-audit et Trivy.
+- `image` : construction, scan de l'image Docker et génération du SBOM.
+
+Le job `sast` produit un rapport destiné à Code Scanning. Selon la consigne, il n'est pas ajouté à la liste des contrôles bloquants.
+
+Pour configurer ces règles, il faut ouvrir les paramètres du dépôt GitHub, accéder à la protection de la branche `main` ou à la règle correspondante dans les Rulesets, activer l'exigence de réussite des status checks, puis sélectionner les quatre contrôles demandés.
+
+Les contrôles doivent d'abord avoir été exécutés au moins une fois pour apparaître dans la liste des status checks disponibles. Il faut ensuite enregistrer la règle et vérifier qu'une Pull Request ne peut pas être fusionnée lorsque l'un des contrôles obligatoires échoue.
+
+[Capture d'écran à insérer : sélection des status checks obligatoires]
+
+[Capture d'écran à insérer : Pull Request bloquée par un contrôle de sécurité en échec]
+
+#### 7.9.1. Exécution sur le code actuel et analyse des résultats
+
+Le workflow doit être lancé sur l'état actuel du projet afin de vérifier que les outils détectent bien les problèmes présents. La consigne prévoit que cette première exécution échoue : ce résultat permet de vérifier que les contrôles bloquants fonctionnent réellement et qu'ils ne se contentent pas de terminer systématiquement avec succès.
+
+Les analyses initiales réalisées précédemment ont déjà identifié plusieurs éléments à examiner :
+
+| Outil | Règle ou détection | Fichier concerné | Sévérité / statut |
+|---|---|---|---|
+| Gitleaks | `generic-api-key` | `app/config.py`, ligne 10 dans le rapport initial | Secret à traiter comme réel tant que sa révocation n'est pas confirmée ; sévérité non fournie dans le rapport initial |
+| Bandit | B104 | `wsgi.py`, ligne 6 dans le rapport initial | Gravité exacte à reprendre dans la sortie Bandit |
+| Bandit | B105 | `app/config.py`, lignes 8 et 10 dans le rapport initial | Gravité exacte à reprendre dans la sortie Bandit |
+| Bandit | B608 | `app/routes.py`, ligne 68 dans le rapport initial | Gravité exacte à reprendre dans la sortie Bandit |
+| Bandit | B506 | `app/routes.py`, ligne 76 dans le rapport initial | Gravité exacte à reprendre dans la sortie Bandit |
+| GitHub Advanced Security / Semgrep | `github-actions-mutable-action-tag` | `.github/workflows/security.yml` | Avertissement de sécurité sur des références d'actions modifiables ; ce n'est pas une CVE de l'application |
+
+Les résultats de `pip-audit`, de Trivy et les éventuelles nouvelles alertes Semgrep doivent être ajoutés à ce tableau après consultation des journaux de l'exécution. Pour chaque vulnérabilité de dépendance, il faut relever le nom du paquet, la version concernée, l'identifiant CVE lorsqu'il est fourni et la sévérité indiquée par l'outil. Aucune CVE ne doit être ajoutée au rapport sans avoir été effectivement affichée par l'analyse.
+
+Il faut également distinguer les alertes historiques déjà identifiées des résultats de la nouvelle exécution. Les numéros de ligne et les résultats peuvent changer si le code a été modifié entre les analyses.
+
+**Preuve : exécution complète du workflow Security avec les résultats des cinq jobs**
+
+[Capture d'écran à insérer]
+
+**Preuve : onglet Security / Code scanning**
+
+[Capture d'écran à insérer]
+
+**Preuve : status checks obligatoires et résultat bloquant sur la Pull Request**
+
+[Capture d'écran à insérer]
+
+#### 7.9.2. État du dépôt et vérifications restantes
+
+Lors de la consultation du dépôt public `vincitasks` sur la branche `main`, le fichier `security.yml` publié contenait encore le job Gitleaks avec les déclencheurs `push` et `pull_request`. Le workflow complet avec les cinq jobs et les déclencheurs hebdomadaire et manuel n'était donc pas encore visible sur cette branche au moment de la vérification.
+
+Le fichier `requirements.txt` et le `Dockerfile` sont bien présents à la racine du dépôt. La consultation du code publié montre également que `app/config.py` contient encore des valeurs par défaut ressemblant à des identifiants de stockage. Elles ne sont pas reproduites dans ce rapport. Si ces valeurs correspondent à de véritables identifiants, elles doivent être considérées comme exposées, révoquées et remplacées ; leur simple suppression du fichier ne suffit pas. Le code publié contient aussi la construction d'une requête SQL par concaténation dans `app/routes.py` et l'utilisation de `yaml.load` avec `yaml.Loader`, deux éléments déjà signalés lors de l'analyse Bandit.
+
+En revanche, les résultats effectifs de la nouvelle exécution (Semgrep, Bandit, pip-audit et Trivy) ainsi que la sélection définitive des status checks doivent être confirmés dans GitHub avant de considérer l'étape comme terminée. Les éventuelles CVE et leur sévérité doivent être copiées depuis les rapports des outils après exécution.
+
+Cette distinction est importante pour que le rapport présente fidèlement les opérations réellement réalisées et ne confonde pas une configuration préparée avec une configuration déjà publiée et vérifiée.
+
 
 
 
