@@ -2,39 +2,54 @@
 name: Security
 
 on:
+  # Déclenchement à chaque push sur main.
   push:
     branches: [main]
+
+  # Déclenchement à chaque Pull Request vers main.
   pull_request:
     branches: [main]
+
+  # Analyse automatique chaque lundi à 6 h UTC.
   schedule:
     - cron: "0 6 * * 1"
+
+  # Autorise le lancement manuel depuis GitHub Actions.
   workflow_dispatch:
 
-# Aucun droit par défaut.
+# Aucun droit par défaut : chaque job reçoit uniquement les permissions nécessaires.
 permissions: {}
 
 jobs:
 
-  # 1. Détection des secrets
+  # ==================================================
+  # 1. Détection des secrets avec Gitleaks
+  # ==================================================
   secrets:
     name: Secrets (Gitleaks)
     runs-on: ubuntu-latest
+
     permissions:
       contents: read
 
     steps:
+      # Récupération du dépôt et de tout son historique Git.
+      # Action épinglée sur un SHA complet.
       - name: Checkout
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           fetch-depth: 0
           persist-credentials: false
 
+      # Recherche des secrets exposés dans le dépôt.
+      # Action épinglée sur un SHA complet.
       - name: Gitleaks Action
-        uses: gitleaks/gitleaks-action@v3
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_COMMENTS: false
 
+      # Analyse complémentaire de l'ensemble de l'historique Git.
       - name: Scan complet de l'historique Git
         run: |
           docker run --rm \
@@ -42,20 +57,27 @@ jobs:
             ghcr.io/gitleaks/gitleaks:v8.30.1 \
             git /repo --log-opts="--all" -v --redact
 
-  # 2. Analyse statique SAST : Semgrep
+
+  # ==================================================
+  # 2. Analyse statique du code avec Semgrep (SAST)
+  # ==================================================
   sast:
     name: SAST (Semgrep)
     runs-on: ubuntu-latest
+
     permissions:
       contents: read
       security-events: write
 
     steps:
+      # Récupération du code source.
       - name: Checkout
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           persist-credentials: false
 
+      # Analyse du code Python et recherche des problèmes OWASP.
+      # Génération d'un rapport au format SARIF.
       - name: Scan Semgrep
         run: |
           docker run --rm \
@@ -68,52 +90,72 @@ jobs:
               --sarif \
               --output semgrep.sarif
 
+      # Envoi du rapport SARIF dans GitHub Code Scanning.
+      # Nécessite la permission security-events: write.
       - name: Upload du rapport Semgrep
         if: always() && hashFiles('semgrep.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@7188fc363630916deb702c7fdcf4e481b751f97a # v4.37.1
         with:
           sarif_file: semgrep.sarif
 
-  # 3. Analyse de sécurité Python : Bandit
+
+  # ==================================================
+  # 3. Analyse de sécurité Python avec Bandit
+  # ==================================================
   bandit:
     name: SAST Python (Bandit)
     runs-on: ubuntu-latest
+
     permissions:
       contents: read
 
     steps:
+      # Récupération du code source.
       - name: Checkout
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           persist-credentials: false
 
+      # Installation de l'outil Bandit.
       - name: Installer Bandit
         run: pip install bandit
 
+      # Analyse de sécurité des fichiers Python.
+      # Le seuil medium rend les alertes de gravité moyenne ou élevée bloquantes.
       - name: Analyser le code Python
         run: bandit -r app wsgi.py --severity-level medium
 
-  # 4. Analyse des dépendances : SCA
+
+  # ==================================================
+  # 4. Analyse des dépendances avec pip-audit et Trivy
+  # ==================================================
   sca:
     name: SCA (pip-audit et Trivy)
     runs-on: ubuntu-latest
+
     permissions:
       contents: read
 
     steps:
+      # Récupération du dépôt.
       - name: Checkout
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           persist-credentials: false
 
+      # Installation de pip-audit.
       - name: Installer pip-audit
         run: pip install pip-audit
 
+      # Vérification des vulnérabilités des dépendances Python.
       - name: Vérifier les dépendances Python
         run: pip-audit -r requirements.txt
 
+      # Analyse du système de fichiers avec Trivy.
+      # Recherche des vulnérabilités HIGH et CRITICAL.
+      # Les vulnérabilités sans correctif disponible sont ignorées.
       - name: Scanner les dépendances avec Trivy
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -121,24 +163,32 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
 
-  # 5. Construction et analyse de l'image Docker + SBOM
+
+  # ==================================================
+  # 5. Construction, analyse de l'image Docker et SBOM
+  # ==================================================
   image:
     name: Image Docker (Trivy et SBOM)
     runs-on: ubuntu-latest
+
     permissions:
       contents: read
 
     steps:
+      # Récupération du dépôt.
       - name: Checkout
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           persist-credentials: false
 
+      # Construction de l'image Docker à partir du Dockerfile.
       - name: Construire l'image Docker
         run: docker build -t vincitasks:${{ github.sha }} .
 
+      # Analyse de l'image Docker avec Trivy.
+      # Les vulnérabilités HIGH et CRITICAL sont bloquantes.
       - name: Scanner l'image avec Trivy
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: vincitasks:${{ github.sha }}
@@ -146,8 +196,10 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
 
+      # Génération du SBOM au format CycloneDX.
+      # Le SBOM répertorie les composants de l'image Docker.
       - name: Générer le SBOM au format CycloneDX
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: vincitasks:${{ github.sha }}
@@ -155,8 +207,11 @@ jobs:
           output: sbom.cdx.json
           exit-code: "0"
 
+      # Archivage du SBOM dans les artefacts GitHub.
+      # Action épinglée sur un SHA complet.
+      # Conservation du fichier pendant 90 jours.
       - name: Archiver le SBOM
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: vincitasks-sbom
           path: sbom.cdx.json
