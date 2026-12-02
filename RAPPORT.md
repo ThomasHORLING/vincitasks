@@ -634,56 +634,112 @@ Un problème au niveau du Smoke Test a été identifièe, il y avait une erreur 
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
+## 7. TP 3A – Détection et gestion des secrets
 
-| Fichier et ligne | Règles gitleaks | Vrai secret ou faux positif | Justification |
+### 7.1. Inventaire des secrets avec Gitleaks
+
+Dans un premier temps, une analyse du dépôt VinciTasks a été réalisée avec Gitleaks afin de rechercher les secrets qui auraient pu être enregistrés directement dans le code source ou dans l'historique Git.
+
+La commande utilisée est la suivante :
+
+```bash
+gitleaks git -v
+```
+
+Gitleaks permet notamment de détecter les clés API, les tokens et les mots de passe qui pourraient être présents dans les fichiers ou dans les anciens commits.
+
+Le résultat obtenu a notamment fait apparaître une alerte concernant le fichier `app/config.py`.
+
+| Fichier et ligne | Règle Gitleaks | Vrai secret ou faux positif ? | Justification |
 |---|---|---|---|
-| app/config.py, ligne 10| generic-api-key | vrai secret (Storage_access_key) | Ceci est un vrai secret, une clé permettant d'accéder au stockage |
+| `app/config.py`, ligne 10 (selon le rapport d'analyse) | `generic-api-key` | À considérer comme un vrai secret si la clé est active | Cette valeur correspond à un identifiant associé au stockage. Elle peut permettre d'accéder à un service externe et ne doit donc pas être conservée directement dans le code. |
 
+Cette détection montre qu'il est important de ne pas enregistrer les identifiants sensibles directement dans les fichiers de configuration du projet.
 
-Bandit trouve, en plus de la clé spécifique que Gitleaks a trouvé, de nombreux problèmes de sécurité dans le code python
+### 7.2. Analyse du code Python avec Bandit
 
-Gitleaks et Bandit ne trouvent pas nécessairement les mêmes éléments.
+Une deuxième analyse a été réalisée avec Bandit afin de rechercher des problèmes de sécurité directement dans le code Python.
+
+La commande utilisée est :
+
+```bash
+bandit -r app wsgi.py
+```
+
+Contrairement à Gitleaks, Bandit analyse les instructions Python et recherche des pratiques pouvant introduire des vulnérabilités.
+
+Plusieurs alertes ont été relevées :
+
+| Fichier et ligne | Règle Bandit | Description |
+|---|---|---|
+| `wsgi.py`, ligne 6 | B104 | Utilisation de l'adresse `0.0.0.0`, qui permet à l'application d'écouter sur toutes les interfaces réseau. |
+| `app/config.py`, ligne 8 | B105 | Présence d'une chaîne de caractères ressemblant à un mot de passe ou à une clé secrète. |
+| `app/config.py`, ligne 10 | B105 | Présence d'une autre chaîne de caractères ressemblant à un secret. |
+| `app/routes.py`, ligne 68 | B608 | Construction d'une requête SQL par concaténation de chaînes de caractères. |
+| `app/routes.py`, ligne 76 | B506 | Utilisation de `yaml.load` avec un chargeur qui peut être dangereux pour des données non fiables. |
+
+Les deux alertes B105 concernent les valeurs sensibles présentes dans le fichier de configuration.
+
+Gitleaks et Bandit ne détectent donc pas nécessairement les mêmes éléments.
 
 Gitleaks est spécialisé dans la recherche de secrets présents dans les fichiers et dans l'historique Git. Il recherche notamment les mots de passe, les clés API et les tokens qui pourraient avoir été accidentellement publiés.
 
-Bandit, quant à lui, analyse le code Python afin de détecter différentes vulnérabilités de sécurité. Dans notre analyse, il a notamment détecté deux alertes B105 concernant des chaînes de caractères qui ressemblent à des mots de passe ou à des clés secrètes.
+Bandit, quant à lui, analyse le code Python afin de détecter différentes pratiques pouvant présenter un risque de sécurité. Il peut donc signaler des problèmes qui ne concernent pas directement des secrets, comme la construction de requêtes SQL ou le chargement de fichiers YAML.
 
-Les deux outils peuvent donc détecter certains éléments identiques, comme les clés secrètes présentes dans app/config.py, mais ils peuvent aussi trouver des problèmes différents.
+Les deux outils sont donc complémentaires : Gitleaks recherche principalement les informations sensibles exposées, tandis que Bandit recherche des vulnérabilités dans le code Python.
 
-Procédure :
+**Preuve : résultats de l'analyse Gitleaks**
 
-1. Que faire en premier ?
+[Capture d'écran à insérer]
+
+**Preuve : résultats de l'analyse Bandit**
+
+[Capture d'écran à insérer]
+
+## 7.3. Procédure de remédiation en cas de fuite de secrets
+
+Avant de modifier le code, une procédure de remédiation a été définie afin de déterminer les actions que l'équipe devrait appliquer si les secrets détectés étaient réellement actifs.
+
+L'objectif est de limiter les conséquences d'une éventuelle fuite et d'empêcher toute utilisation frauduleuse des identifiants exposés.
+
+#### 1. Que faire en premier ?
+
 La première action serait de considérer les secrets comme compromis, car ils ont été enregistrés dans le dépôt Git.
 
 Il faudrait immédiatement :
-- Identifier tous les secrets exposés : SECRET_KEY, STORAGE_ACCESS_KEY_ID et STORAGE_SECRET_ACCESS_KEY.
-- Identifier les services et les comptes associés à ces clés.
-- Révoquer ou désactiver en priorité les clés d'accès au stockage exposées, puis générer de nouvelles clés sécurisées.
+- Identifier tous les secrets exposés et les services auxquels ils sont associés.
+- Identifier les comptes et les ressources qui pourraient être accessibles avec ces identifiants.
+- Révoquer ou désactiver les anciennes clés, en priorité celles permettant d'accéder au stockage.
+- Générer de nouveaux secrets sécurisés pour remplacer les anciennes valeurs.
 
-2. Dans quel ordre intervenir ?
+#### 2. Dans quel ordre intervenir ?
+
 L'équipe suivrait les étapes suivantes :
 
-| Ordre	| Action | Objectif |
-| --- | --- | --- |
+| Ordre | Action | Objectif |
+|---|---|---|
+| 1 | Identifier les secrets exposés et les services concernés. | Connaître l'étendue de la fuite. |
+| 2 | Révoquer les anciennes clés et les identifiants compromis. | Empêcher toute utilisation frauduleuse. |
+| 3 | Générer de nouveaux secrets. | Remplacer les informations compromises. |
+| 4 | Stocker les nouveaux secrets dans des variables d'environnement ou un gestionnaire de secrets. | Éviter de les enregistrer directement dans le code. |
+| 5 | Mettre à jour la configuration de l'application et redéployer. | Assurer le fonctionnement avec les nouveaux secrets. |
+| 6 | Examiner les journaux d'activité et les accès au stockage. | Vérifier si les anciennes clés ont été utilisées frauduleusement. |
+| 7 | Nettoyer le dépôt Git si nécessaire. | Éviter de conserver les secrets dans l'historique. |
 
-1	Identifier les secrets exposés et les services concernés.	Connaître l'étendue de la fuite.
-2	Révoquer les anciennes clés et les identifiants compromis.	Empêcher toute utilisation frauduleuse.
-3	Générer de nouveaux secrets.	Remplacer les informations compromises.
-4	Stocker les nouveaux secrets dans des variables d'environnement ou un gestionnaire de secrets.	Éviter de les enregistrer directement dans le code.
-5	Mettre à jour la configuration de l'application et redéployer.	Assurer le fonctionnement avec les nouveaux secrets.
-6	Examiner les journaux d'activité et les accès au stockage.	Vérifier si les anciennes clés ont été utilisées frauduleusement.
-7	Nettoyer le dépôt Git si nécessaire.	Éviter que les secrets restent visibles dans l'historique.
+#### 3. Qui prévenir ?
 
-3. Qui prévenir ?
 Les personnes suivantes devraient être informées :
-- Le responsable technique ou DevOps : pour coordonner les actions techniques et sécuriser l'application.
-- Le responsable sécurité : pour évaluer la gravité de l'incident et suivre les investigations.
-- L'équipe de développement : pour corriger le code et éviter que les secrets soient à nouveau enregistrés.
-- Le responsable du service de stockage : pour révoquer les clés et vérifier les accès.
-- Le responsable de l'organisation : pour être informé de l'incident et décider des éventuelles mesures supplémentaires.
-Si des données personnelles ont pu être consultées ou compromises, le responsable de la protection des données (DPO) doit également être prévenu afin d'évaluer les obligations de notification applicables.
 
-4. Comment vérifier qu'aucun usage frauduleux n'a eu lieu ?
+- **Le responsable technique ou DevOps :** pour coordonner les actions techniques et sécuriser l'application.
+- **Le responsable sécurité :** pour évaluer la gravité de l'incident et suivre les investigations.
+- **L'équipe de développement :** pour corriger le code et éviter que les secrets soient à nouveau enregistrés.
+- **Le responsable du service de stockage :** pour révoquer les clés et vérifier les accès.
+- **Le responsable de l'organisation :** pour être informé de l'incident et décider des éventuelles mesures supplémentaires.
+
+Si des données personnelles ont pu être consultées ou compromises, le responsable de la protection des données (DPO) devrait également être prévenu afin d'évaluer les obligations de notification applicables.
+
+#### 4. Comment vérifier qu'aucun usage frauduleux n'a eu lieu ?
+
 L'équipe devrait examiner les journaux d'activité du service de stockage et les historiques d'authentification.
 
 Elle vérifierait notamment :
@@ -692,34 +748,283 @@ Elle vérifierait notamment :
 - Les téléchargements ou modifications de fichiers non autorisés.
 - Les créations de nouveaux utilisateurs ou de nouvelles clés d'accès.
 - Les volumes de données transférés anormalement élevés.
-- Les éventuelles tentatives de connexion échouées ou réussies avec les anciennes clés.
-Il faudrait également vérifier les journaux de l'application et les événements de sécurité disponibles auprès du fournisseur de stockage.
+- Les éventuelles tentatives de connexion avec les anciennes clés.
 
-Si aucune activité suspecte n'est détectée, cela ne garantit pas totalement qu'il n'y a pas eu de fraude : certains services ne conservent pas tous les événements ou les journaux peuvent être incomplets.
+Si aucune activité suspecte n'est détectée, cela ne garantit pas totalement qu'il n'y a pas eu de fraude. Certains services ne conservent pas tous les événements ou peuvent disposer de journaux incomplets.
 
-5. Faut-il réécrire l'historique Git ?
+#### 5. Faut-il réécrire l'historique Git ?
+
 La réécriture de l'historique Git peut être envisagée pour supprimer les secrets des anciens commits, mais elle ne doit pas être considérée comme la première mesure de sécurité.
 
-Avantages :
+**Avantages :**
 - Supprimer les secrets des anciens commits accessibles dans le dépôt.
 - Réduire les risques qu'une personne retrouve les anciennes valeurs dans l'historique.
 - Nettoyer le dépôt pour éviter de conserver des informations sensibles.
 
-Risques :
+**Risques :**
 - Modifier l'historique peut perturber le travail des développeurs.
 - Les autres collaborateurs devront parfois récupérer à nouveau le dépôt.
 - Les branches et les Pull Requests peuvent être affectées.
 - Des erreurs pendant la manipulation peuvent entraîner une perte de références ou de commits.
 
-Limites :
+**Limites :**
+
 Même après la réécriture de l'historique Git, les secrets peuvent encore exister :
 - Dans les clones locaux des collaborateurs.
 - Dans les forks du dépôt.
 - Dans les sauvegardes.
 - Dans les logs de CI/CD.
 - Dans les caches ou autres copies du dépôt.
+
 La réécriture de l'historique ne rend donc pas un secret à nouveau sûr. Une clé qui a été exposée doit être considérée comme compromise, même si elle est ensuite supprimée de Git.
 
-Décision : l'équipe révoquerait d'abord les secrets compromis et les remplacerait. Ensuite, elle pourrait réécrire l'historique Git pour supprimer les anciennes valeurs, après coordination avec les développeurs et sauvegarde du dépôt.
+La décision retenue serait donc de révoquer d'abord les secrets compromis et de les remplacer. Ensuite, l'équipe pourrait réécrire l'historique Git afin de supprimer les anciennes valeurs, après coordination avec les développeurs et sauvegarde du dépôt.
+
+## 7.4. Externalisation des secrets
+
+Après l'inventaire des secrets et la définition de la procédure de remédiation, l'étape suivante consiste à modifier la configuration de l'application afin de ne plus conserver les informations sensibles directement dans le code.
+
+Pour cela, le fichier `app/config.py` a été modifié afin d'utiliser la fonction `os.environ.get()`.
+
+Cette fonction permet de récupérer une valeur depuis les variables d'environnement du système. Elle permet ainsi de séparer la configuration de l'application du code source.
+
+Les valeurs sensibles doivent désormais être récupérées depuis l'environnement :
+
+```python
+SECRET_KEY = os.environ.get("SECRET_KEY", "")
+
+STORAGE_ACCESS_KEY_ID = os.environ.get(
+    "STORAGE_ACCESS_ID",
+    ""
+)
+
+STORAGE_SECRET_ACCESS_KEY = os.environ.get(
+    "STORAGE_SECRET_ACCESS_KEY",
+    ""
+)
+```
+
+Les valeurs par défaut vides permettent d'éviter de conserver les anciennes clés directement dans le fichier de configuration.
+
+Cette modification permet de limiter les risques d'exposition des secrets dans le dépôt Git.
+
+[Voir le fichier config.py](/app/config.py)
+
+### 7.4.1. Configuration du secret dans GitHub
+
+Afin de transmettre la clé de l'application à l'environnement de production, un secret nommé `SECRET_KEY` doit être ajouté dans les paramètres du dépôt GitHub.
+
+La configuration s'effectue depuis :
+
+`Settings → Environments → production → Add secret`
+
+Le secret est ensuite transmis au job `deploy-production` du workflow CD grâce à la propriété `env`.
+
+Cette méthode permet de récupérer la valeur depuis les secrets GitHub sans avoir à l'écrire directement dans le workflow.
+
+### 7.4.2. Transmission du secret au conteneur Docker
+
+Le script `scripts/deploy.sh` a également été adapté afin de transmettre la variable `SECRET_KEY` au conteneur lors de son lancement.
+
+L'option `-e` de la commande `docker run` permet de transmettre une variable d'environnement au conteneur.
+
+Le job de déploiement en production doit fournir la valeur du secret GitHub à l'étape qui exécute le script.
+
+Cette organisation permet à l'application de récupérer la clé au démarrage sans qu'elle soit intégrée dans l'image Docker.
+
+[Voir le script deploy.sh](/scripts/deploy.sh)
+
+[Voir le workflow cd.yml](/.github/workflows/cd.yml)
+
+**Preuve : configuration du secret dans l'environnement production**
+
+[Capture d'écran à insérer]
+
+**Preuve : transmission de SECRET_KEY au conteneur**
+
+[Capture d'écran à insérer]
+
+### 7.4.3. Vérification du fonctionnement de l'application
+
+Après la modification de la configuration, les tests automatisés doivent être exécutés afin de vérifier que l'application fonctionne toujours correctement.
+
+Les commandes utilisées sont :
+
+```bash
+pytest
+ruff check .
+```
+
+Cette vérification permet de s'assurer que les modifications apportées à la configuration n'ont pas introduit de régression et que le code respecte toujours les règles de qualité définies dans le projet.
+
+[Capture d'écran à insérer : résultats des tests]
+
+## 7.5. Intégration de Gitleaks dans le pipeline CI et dans pre-commit
+
+Afin d'éviter que de nouveaux secrets soient ajoutés au dépôt, Gitleaks a été intégré à plusieurs niveaux du processus de développement.
+
+L'objectif est de détecter les informations sensibles le plus tôt possible, avant leur publication sur GitHub.
+
+### 7.5.1. Ajout de Gitleaks dans GitHub Actions
+
+Un nouveau workflow nommé `security.yml` a été créé dans le répertoire `.github/workflows/`.
+
+[Voir security.yml](/.github/workflows/security.yml)
+
+Ce workflow permet d'automatiser l'analyse des secrets lors des événements `push` et `pull_request`.
+
+Le job `secrets` utilise Gitleaks afin de rechercher les secrets présents dans le dépôt.
+
+La récupération complète de l'historique Git avec `fetch-depth: 0` permet également de disposer des anciens commits pour l'analyse.
+
+Les permissions du workflow ont été limitées afin de respecter le principe du moindre privilège. Le job dispose uniquement des droits nécessaires à la lecture du dépôt.
+
+### 7.5.2. Échec du scan après suppression des secrets
+
+Même après la suppression des secrets dans les fichiers actuels, le job Gitleaks peut encore échouer.
+
+Cela s'explique par le fonctionnement de Git : lorsqu'un secret est ajouté dans un commit, sa valeur peut rester présente dans l'historique, même si le fichier a ensuite été modifié.
+
+Gitleaks peut donc retrouver les anciennes valeurs dans les commits précédents.
+
+La suppression d'une valeur dans le dernier état du dépôt ne suffit donc pas nécessairement à faire disparaître toutes les alertes.
+
+### 7.5.3. Mise en place du fichier .gitleaksignore
+
+Afin de gérer les détections correspondant aux secrets qui ont été révoqués, un fichier `.gitleaksignore` a été ajouté à la racine du dépôt.
+
+[Voir .gitleaksignore](/.gitleaksignore)
+
+Ce fichier permet d'indiquer à Gitleaks les empreintes des détections qui doivent être ignorées.
+
+Chaque empreinte doit correspondre exactement à celle affichée dans le rapport Gitleaks, dans le champ `Fingerprint`.
+
+Un commentaire indiquant la date de révocation a également été ajouté afin de conserver une trace de la raison pour laquelle la détection est ignorée.
+
+Cette méthode permet d'éviter que les mêmes anciennes détections bloquent systématiquement le pipeline.
+
+Il reste toutefois important de rappeler que `.gitleaksignore` ne supprime pas les secrets et ne les révoque pas. Il permet uniquement d'ignorer certaines détections lors des analyses.
+
+### 7.5.4. Mise en place de pre-commit
+
+Un fichier `.pre-commit-config.yaml` a été ajouté à la racine du dépôt afin d'intégrer Gitleaks directement au processus de création des commits.
+
+[Voir .pre-commit-config.yaml](/.pre-commit-config.yaml)
+
+L'installation de pre-commit s'effectue avec les commandes suivantes :
+
+```bash
+pip install pre-commit
+pre-commit install
+```
+
+Une fois installé, le hook Gitleaks est exécuté automatiquement lors d'une tentative de commit.
+
+Un test a été réalisé en préparant un faux token GitHub commençant par `ghp_`, suivi de 36 caractères.
+
+L'objectif était de vérifier que Gitleaks détecte le faux token et bloque la création du commit.
+
+Lorsque le secret est détecté, le hook refuse le commit. Cela permet d'empêcher l'ajout accidentel d'un token dans l'historique Git avant même son envoi sur GitHub.
+
+[Capture d'écran à insérer : commit refusé par Gitleaks]
+
+### 7.5.5. Activation de la protection des secrets sur GitHub
+
+Une vérification des paramètres de sécurité du dépôt a également été effectuée dans :
+
+`Settings → Code security`
+
+L'objectif est d'activer les fonctionnalités de protection des secrets proposées par GitHub, notamment Secret scanning et Push protection lorsque ces options sont disponibles pour le dépôt.
+
+Secret scanning permet de rechercher des secrets connus dans le dépôt, tandis que Push protection peut empêcher l'envoi de certains secrets détectés lors d'un push.
+
+[Capture d'écran à insérer : paramètres Secret Protection / Secret scanning]
+
+## 7.6. Durcissement des workflows GitHub Actions
+
+La dernière étape consiste à renforcer la sécurité des workflows GitHub Actions utilisés dans le projet VinciTasks.
+
+L'objectif est de limiter les permissions accordées aux workflows, de réduire les risques liés aux identifiants Git et de mieux contrôler les actions externes utilisées.
+
+### 7.6.1. Limitation des permissions
+
+Les workflows ont été examinés afin de limiter les permissions accordées à chaque job.
+
+La configuration `permissions: {}` au niveau du workflow permet de ne donner aucun droit par défaut.
+
+Les permissions nécessaires sont ensuite définies directement au niveau des jobs.
+
+Par exemple :
+- `contents: read` permet de récupérer le contenu du dépôt.
+- `packages: read` permet de récupérer une image depuis GitHub Container Registry.
+- `packages: write` permet de publier une image Docker sur GHCR.
+- `contents: write` permet notamment de créer une Release GitHub.
+
+Cette organisation permet d'appliquer le principe du moindre privilège en accordant uniquement les permissions nécessaires à chaque étape.
+
+### 7.6.2. Désactivation de la conservation des identifiants Git
+
+Les étapes utilisant `actions/checkout` ont également été examinées.
+
+Lorsque le job n'a pas besoin de pousser des modifications sur GitHub, l'option suivante est utilisée :
+
+```yaml
+with:
+  persist-credentials: false
+```
+
+Cette option empêche de conserver les identifiants GitHub dans la configuration Git après la récupération du dépôt.
+
+Elle permet ainsi de réduire les risques qu'une commande ou une action exécutée ultérieurement puisse réutiliser ces identifiants.
+
+### 7.6.3. Épinglage des actions par SHA de commit
+
+Les actions GitHub utilisées dans les workflows ont également été examinées afin de remplacer les références basées uniquement sur des tags par des SHA de commit complets.
+
+Par exemple, une référence de type `actions/checkout@v4` indique une version majeure, mais ne désigne pas aussi précisément un commit qu'un SHA complet.
+
+L'utilisation d'un SHA complet permet de figer précisément le code de l'action utilisé lors de l'exécution du workflow.
+
+Un commentaire indiquant la version correspondante est conservé afin de faciliter la lecture du fichier YAML.
+
+Cette méthode permet de réduire les risques liés à une modification éventuelle d'une référence de version externe.
+
+### 7.6.4. Vérification des commandes run
+
+Enfin, les commandes exécutées dans les blocs `run:` ont été examinées.
+
+L'objectif est d'éviter d'injecter directement des valeurs provenant d'événements GitHub dans les commandes shell avec des expressions `${{ github.event... }}`.
+
+Lorsque des valeurs doivent être transmises à une commande, elles peuvent être placées dans une propriété `env`, puis récupérées à l'aide de variables d'environnement dans le script.
+
+Cette méthode permet de mieux séparer les expressions GitHub Actions des commandes shell et de limiter les risques d'injection.
+
+[Voir ci.yml](/.github/workflows/ci.yml)
+
+[Voir cd.yml](/.github/workflows/cd.yml)
+
+[Voir rollback.yml](/.github/workflows/rollback.yml)
+
+[Voir security.yml](/.github/workflows/security.yml)
+
+**Preuve : workflows durcis et pipeline de sécurité**
+
+[Capture d'écran à insérer]
+
+## 7.7. Difficultés rencontrées
+
+Plusieurs difficultés ont été rencontrées au cours de cette journée, principalement autour de la détection et de la gestion des secrets.
+
+La première difficulté concernait l'installation locale de gitleaks, qui posait problème. Le changement a la version docker a permis de reduire le problèmes
+
+Une autre difficulté concernait la présence des anciennes valeurs dans l'historique Git. Même après leur suppression des fichiers actuels, Gitleaks pouvait continuer à les détecter dans les anciens commits.
+
+La mise en place de `.gitleaksignore` a également demandé une attention particulière, car les empreintes doivent correspondre exactement à celles fournies par le rapport d'analyse.
+
+Enfin, la configuration des workflows GitHub Actions a nécessité plusieurs adaptations, notamment concernant les permissions, les variables d'environnement et l'épinglage des actions par SHA complet.
+
+Ces différentes étapes ont permis de mieux comprendre l'importance de la gestion des secrets et de l'intégration des contrôles de sécurité directement dans un pipeline CI/CD.
+
+
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
