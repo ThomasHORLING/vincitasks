@@ -1,8 +1,8 @@
 import os
 import re
-import yaml
-import pytest
 
+import pytest
+import yaml
 
 # ============================================================
 # TESTS FONCTIONNELS EXISTANTS
@@ -183,6 +183,7 @@ def test_secure_dependency_versions():
     Vérifie les versions minimales corrigées des dépendances.
     """
     from importlib.metadata import version
+
     from packaging.version import Version
 
     minimum_versions = {
