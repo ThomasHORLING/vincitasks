@@ -612,18 +612,25 @@ Les horaires relevés permettent de calculer le temps total nécessaire pour ret
 | Événement | Heure |
 |---|---|
 | Décision de retour arrière | 16h24 |
-| Smoke test réussi | 16h24 |
-| Temps total de restauration | 11 secondes |
+| Smoke test réussi | 16h26 |
+| Temps total de restauration | 2 min 40 secondes |
 
-Le temps de restauration mesuré est donc de **11 secondes**. Ce résultat montre que le mécanisme de rollback permet de revenir rapidement à une version fonctionnelle de l'application.
+Le temps de restauration mesuré est donc de **11 secondes**, mais avec le temps que le deploiement soit acceptée par quelqu'un d'autorisée, le temps final augmente de **2 minutes**. Ce résultat montre que le mécanisme de rollback permet de revenir rapidement à une version fonctionnelle de l'application, mais que le temps principale de la resturation est prise par la temps d'accepter l'action selon less règles.
 
 Deux améliorations pourraient permettre de réduire encore ce temps de restauration :
 
-- **Automatiser la détection des anomalies :** mettre en place une surveillance automatique de l'application afin de détecter rapidement les erreurs après un déploiement et de déclencher plus rapidement une procédure de retour arrière.
+- **Notification :** Mise en place d'une notification pour prevenir lors d'un besoin d'action humaine pour autoriser le deploiement. Cela permettrais d'identifier et d'executer l'action plus rapidement, ainsi réduisant le temps qu'il soit effectuer. 
 - **Optimiser le déploiement :** conserver les images Docker précédentes à disposition et améliorer leur récupération et leur démarrage afin de limiter le temps nécessaire au redéploiement.
 
 Cette expérience montre l'importance de conserver les versions précédentes de l'application et de disposer d'un mécanisme de rollback opérationnel pour limiter l'indisponibilité du service en cas de problème.
 
+## 6.4 Difficultées rencontrées
+
+La mise en place de la pipeline de CD release et l'écriture de la pipeline de rollback a été difficile, beaucoup de recherches ont du être effectuée
+
+Un problème au niveau du Smoke Test a été identifièe, il y avait une erreur dans le script qui a du être corrigée
+
+[Voir smoke-test.sh](/scripts/smoke-test.sh)
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
