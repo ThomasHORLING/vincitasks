@@ -10,10 +10,10 @@ class Config:
 
     STORAGE_ACCESS_KEY_ID = os.environ.get(
         "STORAGE_ACCESS_ID",
-        "AKIAZ7VINCITASKS0001"
+        ""
     )
 
     STORAGE_SECRET_ACCESS_KEY = os.environ.get(
         "STORAGE_SECRET_ACCESS_KEY",
-        "u7Kp2QxV9sLm4Rt8Wy1Zb6Nc3Hd5Fg0Je2Ka9Pq"
+        ""
     )
