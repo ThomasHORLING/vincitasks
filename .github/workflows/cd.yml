@@ -8,44 +8,60 @@ on:
     tags:
       - 'v*.*.*'
 
+# Aucun droit par défaut : chaque job reçoit ses propres permissions.
+permissions: {}
+
 jobs:
+
+  # ==================================================
+  # JOB 1 : Construction et publication de l'image Docker
+  # ==================================================
   image:
     runs-on: ubuntu-latest
 
+    # Lecture du code et publication de l'image sur GHCR.
     permissions:
       contents: read
       packages: write
 
+    # Informations transmises aux jobs suivants.
     outputs:
       version: ${{ steps.meta.outputs.version }}
       image: ${{ steps.build.outputs.digest }}
 
     steps:
+      # Récupération du code source.
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
+      # Initialisation de Docker Buildx pour construire l'image.
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
 
+      # Connexion à GitHub Container Registry.
       - name: Login to GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@65b78e6e13532edd9afa3aa52ac7964289d1a9c1 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Génération automatique des tags et labels de l'image.
       - name: Docker metadata
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7 # v5
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=sha
             type=semver,pattern={{version}}
 
+      # Construction et publication de l'image Docker.
       - name: Build and push
         id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@f2a1d5e99d037542a71f64918e516c093c6f3fc4 # v6
         with:
           context: .
           push: true
@@ -56,97 +72,143 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+
+  # ==================================================
+  # JOB 2 : Déploiement sur l'environnement de recette
+  # ==================================================
   deploy-recette:
     runs-on: ubuntu-latest
     needs: image
 
+    # Utilisation de l'environnement protégé recette.
     environment: recette
 
+    # Lecture du dépôt et téléchargement des images GHCR.
     permissions:
       contents: read
       packages: read
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
+      # Connexion à GHCR pour récupérer l'image.
       - name: Login to GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@65b78e6e13532edd9afa3aa52ac7964289d1a9c1 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Déploiement de l'image identifiée par son digest immuable.
       - name: Deploy to recette
         env:
           SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          IMAGE_DIGEST: ${{ needs.image.outputs.image }}
         run: |
-          bash scripts/deploy.sh recette \
-            "ghcr.io/${GITHUB_REPOSITORY,,}@${{ needs.image.outputs.image }}"
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}@${IMAGE_DIGEST}"
 
+          bash scripts/deploy.sh recette "$IMAGE"
+
+      # Vérification du bon fonctionnement de l'application.
       - name: Smoke test recette
+        env:
+          VERSION: ${{ needs.image.outputs.version }}
         run: |
-          bash scripts/smoke-test.sh "${{ needs.image.outputs.version }}"
+          bash scripts/smoke-test.sh "$VERSION"
 
+
+  # ==================================================
+  # JOB 3 : Déploiement sur l'environnement production
+  # ==================================================
   deploy-production:
     runs-on: ubuntu-latest
     needs: [image, deploy-recette]
 
+    # Utilisation de l'environnement protégé production.
     environment: production
 
+    # Lecture du dépôt et téléchargement des images GHCR.
     permissions:
       contents: read
       packages: read
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
+      # Connexion à GHCR.
       - name: Login to GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@65b78e6e13532edd9afa3aa52ac7964289d1a9c1 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Déploiement en production après réussite de la recette.
       - name: Deploy to production
         env:
           SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          IMAGE_DIGEST: ${{ needs.image.outputs.image }}
         run: |
-          bash scripts/deploy.sh production \
-            "ghcr.io/${GITHUB_REPOSITORY,,}@${{ needs.image.outputs.image }}"
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}@${IMAGE_DIGEST}"
 
+          bash scripts/deploy.sh production "$IMAGE"
+
+      # Vérification du fonctionnement en production.
       - name: Smoke test production
+        env:
+          VERSION: ${{ needs.image.outputs.version }}
         run: |
-          bash scripts/smoke-test.sh "${{ needs.image.outputs.version }}"
+          bash scripts/smoke-test.sh "$VERSION"
 
+      # Création d'un résumé du déploiement.
       - name: Deployment summary
+        env:
+          VERSION: ${{ needs.image.outputs.version }}
+          IMAGE_DIGEST: ${{ needs.image.outputs.image }}
+          COMMIT_SHA: ${{ github.sha }}
+          ACTOR: ${{ github.actor }}
         run: |
           echo "## Déploiement en production" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Image :** ghcr.io/${GITHUB_REPOSITORY,,}@${{ needs.image.outputs.image }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Version :** ${{ needs.image.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Commit :** ${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Auteur :** ${{ github.actor }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Image :** ghcr.io/${GITHUB_REPOSITORY,,}@${IMAGE_DIGEST}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Version :** $VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Commit :** $COMMIT_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Auteur :** $ACTOR" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Environnement :** production" >> "$GITHUB_STEP_SUMMARY"
 
+
+  # ==================================================
+  # JOB 4 : Création de la GitHub Release
+  # ==================================================
   release:
     runs-on: ubuntu-latest
     needs: [image, deploy-recette, deploy-production]
 
+    # Ce job ne s'exécute que lorsqu'un tag de version est poussé.
     if: startsWith(github.ref, 'refs/tags/v')
 
+    # Autorisation de créer une Release GitHub.
     permissions:
       contents: write
 
     steps:
+      # Récupération du dépôt sans conserver les identifiants Git.
       - name: Checkout repository
-        uses: actions/checkout@v4
-        
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Création de la Release avec les notes générées automatiquement.
       - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
             --generate-notes \
             --verify-tag
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

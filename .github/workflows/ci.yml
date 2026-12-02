@@ -8,56 +8,85 @@ on:
   pull_request:
     branches: [main]
 
+# Annule les anciennes exécutions lorsqu'une nouvelle arrive sur la même référence.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: read
+# Aucun droit accordé par défaut au workflow.
+permissions: {}
 
 jobs:
   lint:
     runs-on: ubuntu-latest
 
-    steps:
-      - name: Récupération du code
-        uses: actions/checkout@v4
+    # Le job a uniquement besoin de lire le dépôt.
+    permissions:
+      contents: read
 
+    steps:
+      # Récupération du code source.
+      - name: Récupération du code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Le job ne pousse aucun changement sur GitHub.
+          persist-credentials: false
+
+      # Configuration d'une version stable de Python pour Ruff.
+      - name: Configuration Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      # Installation de l'outil d'analyse statique.
       - name: Installation de Ruff
         run: pip install ruff
 
+      # Vérification de la qualité du code Python.
       - name: Vérification du code
         run: ruff check .
 
   test:
+    # Les tests démarrent uniquement si le lint réussit.
     needs: lint
     runs-on: ubuntu-latest
 
+    # Exécution des tests sur plusieurs versions de Python.
     strategy:
       matrix:
         python-version: ["3.11", "3.12"]
 
-    steps:
-      - name: Récupération du code
-        uses: actions/checkout@v4
+    # Lecture du dépôt uniquement.
+    permissions:
+      contents: read
 
+    steps:
+      # Récupération du code source.
+      - name: Récupération du code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Installation de la version Python définie dans la matrice.
       - name: Configuration Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: requirements-dev.txt
 
+      # Installation des dépendances du projet.
       - name: Installation des dépendances
         run: pip install -r requirements-dev.txt
 
+      # Lancement des tests et génération du rapport XML.
       - name: Exécution des tests
         run: pytest --junitxml=rapport-tests.xml
 
+      # Archivage du rapport même si les tests échouent.
       - name: Archivage du rapport
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           name: rapport-tests-${{ matrix.python-version }}
           path: rapport-tests.xml
-

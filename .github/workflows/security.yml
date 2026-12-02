@@ -5,24 +5,44 @@ on:
   push:
   pull_request:
 
+# Aucun droit par défaut : chaque job reçoit uniquement les permissions nécessaires.
+permissions: {}
+
 jobs:
   secrets:
     name: Secrets (gitleaks)
     runs-on: ubuntu-latest
 
+    # Lecture du dépôt uniquement.
+    permissions:
+      contents: read
+
     steps:
-      - uses: actions/checkout@v4
+      # Récupération du dépôt avec un SHA complet pour figer la version de l'action.
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
+          # Récupère tout l'historique Git pour permettre son analyse.
           fetch-depth: 0
 
-      - uses: gitleaks/gitleaks-action@v2
+          # Ne conserve pas les identifiants GitHub dans la configuration Git.
+          persist-credentials: false
+
+      # Analyse des secrets avec l'action officielle Gitleaks.
+      - name: Gitleaks Action
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Désactive les commentaires automatiques sur les Pull Requests.
+          GITLEAKS_ENABLE_COMMENTS: false
 
+      # Analyse complémentaire de tout l'historique Git.
       - name: Scan complet de l'historique Git
         run: |
-          docker run --rm \-v "$PWD:/repo" \
-          ghcr.io/gitleaks/gitleaks:v8.30.1 \
-          git /repo --log-opts="--all" -v --redact
+          docker run --rm \
+            -v "$PWD:/repo" \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo --log-opts="--all" -v --redact
+
 
       
