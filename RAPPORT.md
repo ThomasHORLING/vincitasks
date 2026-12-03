@@ -637,9 +637,17 @@ Un problème au niveau du Smoke Test a été identifièe, il y avait une erreur 
 
 ## 7. TP 3A – Détection et gestion des secrets
 
+
+
+### Captures du TP3/A
+
+![Résultats de l’analyse Gitleaks](preuves/TP3/A/Preuve_TP3_gitleaks.png)
+
+![Résultats de l’analyse Bandit](preuves/TP3/A/Preuve_TP3_bandit.png)
+
 ### 7.1. Inventaire des secrets avec Gitleaks
 
-Dans un premier temps, une analyse du dépôt VinciTasks a été réalisée avec Gitleaks afin de rechercher les secrets qui auraient pu être enregistrés directement dans le code source ou dans l'historique Git.
+Une première analyse du dépôt VinciTasks a été réalisée avec Gitleaks afin d'identifier les secrets susceptibles d'avoir été enregistrés dans le code source ou dans l'historique Git.
 
 La commande utilisée est la suivante :
 
@@ -659,7 +667,7 @@ Cette détection montre qu'il est important de ne pas enregistrer les identifian
 
 ### 7.2. Analyse du code Python avec Bandit
 
-Une deuxième analyse a été réalisée avec Bandit afin de rechercher des problèmes de sécurité directement dans le code Python.
+Une seconde analyse a été menée avec Bandit afin de détecter les problèmes de sécurité présents dans le code Python.
 
 La commande utilisée est :
 
@@ -691,13 +699,13 @@ Les deux outils sont donc complémentaires : Gitleaks recherche principalement l
 
 **Preuve : résultats de l'analyse Gitleaks**
 
-[Capture d'écran à insérer]
+
 
 **Preuve : résultats de l'analyse Bandit**
 
-[Capture d'écran à insérer]
 
-## 7.3. Procédure de remédiation en cas de fuite de secrets
+
+### 7.3. Procédure de remédiation en cas de fuite de secrets
 
 Avant de modifier le code, une procédure de remédiation a été définie afin de déterminer les actions que l'équipe devrait appliquer si les secrets détectés étaient réellement actifs.
 
@@ -781,9 +789,13 @@ La réécriture de l'historique ne rend donc pas un secret à nouveau sûr. Une 
 
 La décision retenue serait donc de révoquer d'abord les secrets compromis et de les remplacer. Ensuite, l'équipe pourrait réécrire l'historique Git afin de supprimer les anciennes valeurs, après coordination avec les développeurs et sauvegarde du dépôt.
 
-## 7.4. Externalisation des secrets
+### Captures complémentaires du TP3/A
 
-Après l'inventaire des secrets et la définition de la procédure de remédiation, l'étape suivante consiste à modifier la configuration de l'application afin de ne plus conserver les informations sensibles directement dans le code.
+![Configuration de sécurité du dépôt](preuves/TP3/A/Preuve_TP3_code_security.png)
+
+### 7.4. Externalisation des secrets
+
+À la suite de l'inventaire des secrets et de la définition de la procédure de remédiation, la configuration de l'application a été adaptée afin que les informations sensibles ne soient plus stockées directement dans le code.
 
 Pour cela, le fichier `app/config.py` a été modifié afin d'utiliser la fonction `os.environ.get()`.
 
@@ -811,7 +823,7 @@ Cette modification permet de limiter les risques d'exposition des secrets dans l
 
 [Voir le fichier config.py](/app/config.py)
 
-### 7.4.1. Configuration du secret dans GitHub
+#### 7.4.1. Configuration du secret dans GitHub
 
 Afin de transmettre la clé de l'application à l'environnement de production, un secret nommé `SECRET_KEY` doit être ajouté dans les paramètres du dépôt GitHub.
 
@@ -823,7 +835,7 @@ Le secret est ensuite transmis au job `deploy-production` du workflow CD grâce 
 
 Cette méthode permet de récupérer la valeur depuis les secrets GitHub sans avoir à l'écrire directement dans le workflow.
 
-### 7.4.2. Transmission du secret au conteneur Docker
+#### 7.4.2. Transmission du secret au conteneur Docker
 
 Le script `scripts/deploy.sh` a également été adapté afin de transmettre la variable `SECRET_KEY` au conteneur lors de son lancement.
 
@@ -839,13 +851,13 @@ Cette organisation permet à l'application de récupérer la clé au démarrage 
 
 **Preuve : configuration du secret dans l'environnement production**
 
-[Capture d'écran à insérer]
+
 
 **Preuve : transmission de SECRET_KEY au conteneur**
 
-[Capture d'écran à insérer]
 
-### 7.4.3. Vérification du fonctionnement de l'application
+
+#### 7.4.3. Vérification du fonctionnement de l'application
 
 Après la modification de la configuration, les tests automatisés doivent être exécutés afin de vérifier que l'application fonctionne toujours correctement.
 
@@ -858,15 +870,15 @@ ruff check .
 
 Cette vérification permet de s'assurer que les modifications apportées à la configuration n'ont pas introduit de régression et que le code respecte toujours les règles de qualité définies dans le projet.
 
-[Capture d'écran à insérer : résultats des tests]
 
-## 7.5. Intégration de Gitleaks dans le pipeline CI et dans pre-commit
 
-Afin d'éviter que de nouveaux secrets soient ajoutés au dépôt, Gitleaks a été intégré à plusieurs niveaux du processus de développement.
+### 7.5. Intégration de Gitleaks dans le pipeline CI et dans pre-commit
+
+Pour empêcher l'ajout de nouveaux secrets dans le dépôt, Gitleaks a été intégré à plusieurs étapes du processus de développement.
 
 L'objectif est de détecter les informations sensibles le plus tôt possible, avant leur publication sur GitHub.
 
-### 7.5.1. Ajout de Gitleaks dans GitHub Actions
+#### 7.5.1. Ajout de Gitleaks dans GitHub Actions
 
 Un nouveau workflow nommé `security.yml` a été créé dans le répertoire `.github/workflows/`.
 
@@ -880,7 +892,7 @@ La récupération complète de l'historique Git avec `fetch-depth: 0` permet ég
 
 Les permissions du workflow ont été limitées afin de respecter le principe du moindre privilège. Le job dispose uniquement des droits nécessaires à la lecture du dépôt.
 
-### 7.5.2. Échec du scan après suppression des secrets
+#### 7.5.2. Échec du scan après suppression des secrets
 
 Même après la suppression des secrets dans les fichiers actuels, le job Gitleaks peut encore échouer.
 
@@ -890,7 +902,7 @@ Gitleaks peut donc retrouver les anciennes valeurs dans les commits précédents
 
 La suppression d'une valeur dans le dernier état du dépôt ne suffit donc pas nécessairement à faire disparaître toutes les alertes.
 
-### 7.5.3. Mise en place du fichier .gitleaksignore
+#### 7.5.3. Mise en place du fichier .gitleaksignore
 
 Afin de gérer les détections correspondant aux secrets qui ont été révoqués, un fichier `.gitleaksignore` a été ajouté à la racine du dépôt.
 
@@ -906,7 +918,11 @@ Cette méthode permet d'éviter que les mêmes anciennes détections bloquent sy
 
 Il reste toutefois important de rappeler que `.gitleaksignore` ne supprime pas les secrets et ne les révoque pas. Il permet uniquement d'ignorer certaines détections lors des analyses.
 
-### 7.5.4. Mise en place de pre-commit
+![Gitleaks bloque un commit contenant un faux secret](preuves/TP3/A/Preuve_TP3_rouge_precommit.png)
+
+![Détection Gitleaks en échec](preuves/TP3/A/Preuve_TP3_rouge_gitleaks.png)
+
+#### 7.5.4. Mise en place de pre-commit
 
 Un fichier `.pre-commit-config.yaml` a été ajouté à la racine du dépôt afin d'intégrer Gitleaks directement au processus de création des commits.
 
@@ -927,9 +943,11 @@ L'objectif était de vérifier que Gitleaks détecte le faux token et bloque la 
 
 Lorsque le secret est détecté, le hook refuse le commit. Cela permet d'empêcher l'ajout accidentel d'un token dans l'historique Git avant même son envoi sur GitHub.
 
-[Capture d'écran à insérer : commit refusé par Gitleaks]
 
-### 7.5.5. Activation de la protection des secrets sur GitHub
+
+![Paramètres de sécurité du dépôt GitHub](preuves/TP3/A/Preuve_TP3_code_security.png)
+
+#### 7.5.5. Activation de la protection des secrets sur GitHub
 
 Une vérification des paramètres de sécurité du dépôt a également été effectuée dans :
 
@@ -939,15 +957,17 @@ L'objectif est d'activer les fonctionnalités de protection des secrets proposé
 
 Secret scanning permet de rechercher des secrets connus dans le dépôt, tandis que Push protection peut empêcher l'envoi de certains secrets détectés lors d'un push.
 
-[Capture d'écran à insérer : paramètres Secret Protection / Secret scanning]
 
-## 7.6. Durcissement des workflows GitHub Actions
 
-La dernière étape consiste à renforcer la sécurité des workflows GitHub Actions utilisés dans le projet VinciTasks.
+### 7.6. Durcissement des workflows GitHub Actions
+
+
+
+Cette étape vise à renforcer la sécurité des workflows GitHub Actions utilisés dans le projet VinciTasks.
 
 L'objectif est de limiter les permissions accordées aux workflows, de réduire les risques liés aux identifiants Git et de mieux contrôler les actions externes utilisées.
 
-### 7.6.1. Limitation des permissions
+#### 7.6.1. Limitation des permissions
 
 Les workflows ont été examinés afin de limiter les permissions accordées à chaque job.
 
@@ -963,7 +983,7 @@ Par exemple :
 
 Cette organisation permet d'appliquer le principe du moindre privilège en accordant uniquement les permissions nécessaires à chaque étape.
 
-### 7.6.2. Désactivation de la conservation des identifiants Git
+#### 7.6.2. Désactivation de la conservation des identifiants Git
 
 Les étapes utilisant `actions/checkout` ont également été examinées.
 
@@ -978,7 +998,7 @@ Cette option empêche de conserver les identifiants GitHub dans la configuration
 
 Elle permet ainsi de réduire les risques qu'une commande ou une action exécutée ultérieurement puisse réutiliser ces identifiants.
 
-### 7.6.3. Épinglage des actions par SHA de commit
+#### 7.6.3. Épinglage des actions par SHA de commit
 
 Les actions GitHub utilisées dans les workflows ont également été examinées afin de remplacer les références basées uniquement sur des tags par des SHA de commit complets.
 
@@ -990,7 +1010,7 @@ Un commentaire indiquant la version correspondante est conservé afin de facilit
 
 Cette méthode permet de réduire les risques liés à une modification éventuelle d'une référence de version externe.
 
-### 7.6.4. Vérification des commandes run
+#### 7.6.4. Vérification des commandes run
 
 Enfin, les commandes exécutées dans les blocs `run:` ont été examinées.
 
@@ -1010,13 +1030,19 @@ Cette méthode permet de mieux séparer les expressions GitHub Actions des comma
 
 **Preuve : workflows durcis et pipeline de sécurité**
 
-[Capture d'écran à insérer]
 
-## 7.7. Difficultés rencontrées
 
-Plusieurs difficultés ont été rencontrées au cours de cette journée, principalement autour de la détection et de la gestion des secrets.
+### Autres preuves du TP3/A
 
-La première difficulté concernait l'installation locale de gitleaks, qui posait problème. Le changement a la version docker a permis de reduire le problèmes
+![Alerte Dependabot sur une Pull Request](preuves/TP3/A/preuve_TP3_dependabot_pr.png)
+
+![Alertes Dependabot du dépôt](preuves/TP3/A/preuve_TP3_dependabot.png)
+
+### 7.7. Difficultés rencontrées
+
+Plusieurs difficultés ont été rencontrées au cours de cette étape, principalement lors de la détection et de la gestion des secrets.
+
+La première difficulté concernait l'installation locale de Gitleaks. Le passage à la version Docker a permis de contourner ce problème.
 
 Une autre difficulté concernait la présence des anciennes valeurs dans l'historique Git. Même après leur suppression des fichiers actuels, Gitleaks pouvait continuer à les détecter dans les anciens commits.
 
@@ -1029,7 +1055,9 @@ Enfin, la configuration des workflows GitHub Actions a nécessité plusieurs ada
 
 ### 7.8. Compléter le workflow de sécurité avec les analyses SAST, SCA et image
 
-La suite du travail consiste à compléter le workflow `security.yml` afin de ne plus limiter les contrôles à la détection des secrets. Plusieurs outils complémentaires sont ajoutés pour analyser le code source, les dépendances Python et l'image Docker.
+
+
+Le workflow `security.yml` est ensuite complété afin d'étendre les contrôles au-delà de la seule détection des secrets. Des outils complémentaires sont utilisés pour analyser le code source, les dépendances Python et l'image Docker.
 
 Le workflow doit être déclenché dans les situations suivantes :
 
@@ -1050,6 +1078,10 @@ Le workflow est organisé autour des cinq jobs suivants :
 | `sca` | pip-audit et Trivy | Vérifie les dépendances Python et les vulnérabilités du système de fichiers. | Oui |
 | `image` | Docker et Trivy | Construit et analyse l'image, puis génère un SBOM. | Oui |
 
+![Résultats de l’analyse Semgrep](preuves/TP3/B/preuve_TP3B_Semgrep.png)
+
+![Résultats Code Scanning](preuves/TP3/B/preuve_TP3B_code_scanning.png)
+
 #### 7.8.1. Analyse SAST avec Semgrep
 
 Le job `sast` utilise Semgrep dans un conteneur Docker afin d'analyser le code source du projet.
@@ -1066,11 +1098,13 @@ Cette étape permet de centraliser les résultats de l'analyse dans GitHub et, s
 
 **Preuve : exécution du job Semgrep et génération du rapport SARIF**
 
-[Capture d'écran à insérer]
+
 
 **Preuve : résultats Semgrep dans Security / Code scanning**
 
-[Capture d'écran à insérer]
+
+
+![Résultat du job Bandit dans le pipeline](preuves/TP3/B/preuve_TP3B_bandit_pipeline.png)
 
 #### 7.8.2. Analyse du code Python avec Bandit
 
@@ -1100,7 +1134,9 @@ Les numéros de ligne peuvent évoluer lorsque le code est modifié. Les gravit�
 
 **Preuve : résultat du job Bandit dans GitHub Actions**
 
-[Capture d'écran à insérer]
+
+
+![Résultats de l’analyse SCA](preuves/TP3/B/preuve_Tp3B_SCA.png)
 
 #### 7.8.3. Analyse des dépendances avec pip-audit et Trivy
 
@@ -1122,7 +1158,7 @@ Le fichier `requirements.txt` du dépôt contient notamment Flask, Werkzeug, Jin
 
 **Preuve : résultats de pip-audit et Trivy dans le job SCA**
 
-[Capture d'écran à insérer]
+
 
 #### 7.8.4. Construction et analyse de l'image Docker
 
@@ -1138,11 +1174,11 @@ Le fichier est ensuite archivé comme artefact GitHub Actions avec une durée de
 
 **Preuve : construction et scan de l'image Docker**
 
-[Capture d'écran à insérer]
+
 
 **Preuve : génération et archivage du fichier SBOM**
 
-[Capture d'écran à insérer]
+
 
 #### 7.8.5. Épinglage des actions et alertes GitHub Advanced Security
 
@@ -1158,11 +1194,15 @@ Les images Docker utilisées directement dans des commandes `docker run`, comme 
 
 **Preuve : commentaires de github-advanced-security sur les tags d'actions modifiables**
 
-[Capture d'écran à insérer]
+
+
+### Captures du TP3/B – contrôles de fusion
+
+![Status checks du pipeline](preuves/TP3/B/preuve_TP3B_status_check.png)
 
 ### 7.9. Rendre les contrôles de sécurité obligatoires sur main
 
-La dernière étape demandée consiste à rendre certains contrôles de sécurité obligatoires avant l'intégration d'une Pull Request dans la branche `main`.
+Cette dernière étape consiste à rendre certains contrôles de sécurité obligatoires avant toute intégration d'une Pull Request dans la branche `main`.
 
 Les status checks à rendre obligatoires sont ceux correspondant aux jobs suivants :
 
@@ -1177,9 +1217,11 @@ Pour configurer ces règles, il faut ouvrir les paramètres du dépôt GitHub, a
 
 Les contrôles doivent d'abord avoir été exécutés au moins une fois pour apparaître dans la liste des status checks disponibles. Il faut ensuite enregistrer la règle et vérifier qu'une Pull Request ne peut pas être fusionnée lorsque l'un des contrôles obligatoires échoue.
 
-[Capture d'écran à insérer : sélection des status checks obligatoires]
 
-[Capture d'écran à insérer : Pull Request bloquée par un contrôle de sécurité en échec]
+
+
+
+![Résultats Code Scanning](preuves/TP3/B/preuve_TP3B_code_scanning.png)
 
 #### 7.9.1. Exécution sur le code actuel et analyse des résultats
 
@@ -1202,15 +1244,15 @@ Il faut également distinguer les alertes historiques déjà identifiées des r�
 
 **Preuve : exécution complète du workflow Security avec les résultats des cinq jobs**
 
-[Capture d'écran à insérer]
+
 
 **Preuve : onglet Security / Code scanning**
 
-[Capture d'écran à insérer]
+
 
 **Preuve : status checks obligatoires et résultat bloquant sur la Pull Request**
 
-[Capture d'écran à insérer]
+
 
 #### 7.9.2. État du dépôt et vérifications restantes
 
@@ -1294,7 +1336,7 @@ Secret critique Trivy
 Remarque : les 22 éléments correspondent aux détections distinctes dans les sorties fournies, pas nécessairement à 22 failles exploitables indépendamment. Les niveaux de sévérité des avis pip-audit ne figurent pas dans ton extrait : il ne faut donc pas leur attribuer arbitrairement un niveau HIGH ou CRITICAL .
 
 
-# Tableau de conformité des règles de sécurité – VinciTasks
+## Tableau de conformité des règles de sécurité – VinciTasks
 
 | Règle | Contrôle automatisé | Où dans le pipeline | Preuve produite | Limite ou risque résiduel |
 |---|---|---|---|---|
@@ -1309,13 +1351,6 @@ Remarque : les 22 éléments correspondent aux détections distinctes dans les s
 | **R9 – Tests dynamiques (DAST)** | Aucun contrôle DAST n'est actuellement identifié dans les workflows examinés. | À ajouter dans `.github/workflows/` après le déploiement en recette. | Aucun rapport DAST automatisé actuellement identifié. | Ajouter OWASP ZAP pour tester l'application déployée en recette avant la mise en production. |
 | **R10 – Conservation des preuves** | GitHub Actions conserve les journaux d'exécution et les artefacts des workflows. | Onglet Actions du dépôt et étape de publication des artefacts. | Logs des jobs, rapports de sécurité et SBOM. | Vérifier que la durée de conservation des journaux et artefacts atteint au moins 90 jours. |
 
-## Conclusion
-
-Le projet VinciTasks intègre plusieurs contrôles de sécurité automatisés dans sa chaîne CI/CD. Gitleaks recherche les secrets exposés, Semgrep et Bandit analysent le code source, tandis que pip-audit et Trivy contrôlent les dépendances et les images Docker. La génération d'un SBOM permet également de conserver un inventaire des composants logiciels.
-
-Cependant, certaines exigences nécessitent encore des améliorations. La revue obligatoire du code doit être imposée par les règles de protection GitHub, les permissions des pipelines doivent respecter le principe du moindre privilège et la conservation des preuves doit être vérifiée sur une durée minimale de 90 jours.
-
-Enfin, un contrôle DAST avec OWASP ZAP doit être ajouté après le déploiement en recette afin de compléter les analyses statiques et de détecter les vulnérabilités exploitables à l'exécution.
 
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
