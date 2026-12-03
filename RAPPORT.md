@@ -1302,3 +1302,6 @@ Le tableau ci-dessous regroupe les problèmes relevés dans les analyses Gitleak
 
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
+
+Pour ce qui est du TP4, tout a été fait sur le repository github du chef d'équipe : 
+[Lien vers github comment TP4](https://github.com/adam-benyekkou/VinciTasks)
