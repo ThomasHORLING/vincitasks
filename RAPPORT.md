@@ -1240,42 +1240,6 @@ En revanche, les résultats effectifs de la nouvelle exécution (Semgrep, Bandit
 
 Cette distinction est importante pour que le rapport présente fidèlement les opérations réellement réalisées et ne confonde pas une configuration préparée avec une configuration déjà publiée et vérifiée.
 
-## Captures d’écran du TP3
-
-Toutes les captures fournies sont référencées ci-dessous avec un chemin commençant par `/preuves/`, depuis la racine du dépôt.
-
-### TP3/A – Secrets, configuration et contrôles du dépôt
-
-![Résultats de l’analyse Bandit](/preuves/TP3/A/Preuve_TP3_bandit.png)
-
-![Configuration Code Security du dépôt](/preuves/TP3/A/Preuve_TP3_code_security.png)
-
-![Alerte Dependabot sur une Pull Request](/preuves/TP3/A/preuve_TP3_dependabot_pr.png)
-
-![Alertes Dependabot du dépôt](/preuves/TP3/A/preuve_TP3_dependabot.png)
-
-![Résultats de l’analyse Gitleaks](/preuves/TP3/A/preuve_TP3_gitleaks.png)
-
-![Détection Gitleaks en échec](/preuves/TP3/A/Preuve_TP3_rouge_gitleaks.png)
-
-![Blocage d’un commit par pre-commit](/preuves/TP3/A/Preuve_TP3_rouge_precommit.png)
-
-### TP3/B – Pipeline SAST, SCA, image Docker et contrôles de fusion
-
-![Résultat Bandit dans le pipeline](/preuves/TP3/B/preuve_TP3B_bandit_pipeline.png)
-
-![Blocage de la fusion d’une Pull Request](/preuves/TP3/B/preuve_TP3B_Blocage_Merge.png)
-
-![Résultats GitHub Code Scanning](/preuves/TP3/B/preuve_TP3B_code_scanning.png)
-
-![Analyse de l’image Docker](/preuves/TP3/B/preuve_TP3B_Image_docker.png)
-
-![Résultats de l’analyse SCA](/preuves/TP3/B/preuve_Tp3B_SCA.png)
-
-![Résultats de l’analyse Semgrep](/preuves/TP3/B/preuve_TP3B_Semgrep.png)
-
-![Status checks du pipeline](/preuves/TP3/B/preuve_TP3B_status_check.png)
-
 ### TP3/C – Pipeline de sécurité
 
 ![Pipeline de sécurité TP3/C au vert](/preuves/TP3/C/Preuv_TP3C_Pipeline_au_vert.png)
