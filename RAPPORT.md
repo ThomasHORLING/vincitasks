@@ -1293,4 +1293,29 @@ Secret critique Trivy
 
 Remarque : les 22 éléments correspondent aux détections distinctes dans les sorties fournies, pas nécessairement à 22 failles exploitables indépendamment. Les niveaux de sévérité des avis pip-audit ne figurent pas dans ton extrait : il ne faut donc pas leur attribuer arbitrairement un niveau HIGH ou CRITICAL .
 
+
+# Tableau de conformité des règles de sécurité – VinciTasks
+
+| Règle | Contrôle automatisé | Où dans le pipeline | Preuve produite | Limite ou risque résiduel |
+|---|---|---|---|---|
+| **R1 – Gestion des secrets** | Gitleaks recherche les secrets exposés dans le code source et l'historique Git. | Workflow de sécurité – job `secrets`. | Rapport et logs Gitleaks. | La révocation sous 24 h reste une action manuelle. |
+| **R2 – Revue de code** | Les Pull Requests permettent la revue des modifications avant leur intégration. | Déclenchement sur `pull_request` vers `main`. | Pull Requests, commentaires et approbations GitHub. | Il faut imposer une approbation par une personne distincte grâce aux règles de protection de branche. |
+| **R3 – Vulnérabilités des dépendances** | `pip-audit` analyse les dépendances Python et Trivy analyse les vulnérabilités des images et du système. | Jobs `sca` et `image`. | Rapports pip-audit et Trivy. | Vérifier que les vulnérabilités HIGH et CRITICAL avec correctif bloquent bien le pipeline. |
+| **R4 – Analyse de sécurité du code** | Semgrep et Bandit réalisent une analyse statique du code source (SAST). | Jobs `sast` et `bandit`. | Rapport SARIF Semgrep et résultats Bandit. | Les faux positifs sont possibles. Les seuils de blocage doivent être configurés. |
+| **R5 – Sécurité des conteneurs** | Utilisation d'une image Docker minimale, exécution en non-root et analyse de l'image avec Trivy. | Dockerfile et job `image`. | Dockerfile, logs Docker et rapport Trivy. | L'image doit être régulièrement mise à jour et analysée. |
+| **R6 – Inventaire logiciel (SBOM)** | Trivy génère un inventaire des composants logiciels de l'image Docker. | Job `image` – étape de génération du SBOM. | Fichier SBOM conservé comme artefact GitHub Actions. | Vérifier la génération pour chaque version livrée et la durée de conservation des artefacts. |
+| **R7 – Moindre privilège** | Utilisation d'un utilisateur non-root dans le conteneur et stockage des secrets dans les secrets GitHub ou variables d'environnement sécurisées. | Dockerfile, configuration de l'application et workflows GitHub Actions. | Dockerfile et configuration des secrets et permissions GitHub. | Vérifier les permissions du `GITHUB_TOKEN` et limiter les droits des comptes techniques. |
+| **R8 – Gestion des dérogations** | Documentation des exceptions dans `.trivyignore` avec identifiant, justification, validation et date d'expiration. | Fichier `.trivyignore` à la racine du dépôt. | Fichier `.trivyignore` contenant une exception fictive commentée. | L'exception est uniquement pédagogique. Le contrôle de la date d'expiration reste manuel avec le format classique `.trivyignore`. |
+| **R9 – Tests dynamiques (DAST)** | Aucun contrôle DAST n'est actuellement identifié dans les workflows examinés. | À ajouter dans `.github/workflows/` après le déploiement en recette. | Aucun rapport DAST automatisé actuellement identifié. | Ajouter OWASP ZAP pour tester l'application déployée en recette avant la mise en production. |
+| **R10 – Conservation des preuves** | GitHub Actions conserve les journaux d'exécution et les artefacts des workflows. | Onglet Actions du dépôt et étape de publication des artefacts. | Logs des jobs, rapports de sécurité et SBOM. | Vérifier que la durée de conservation des journaux et artefacts atteint au moins 90 jours. |
+
+## Conclusion
+
+Le projet VinciTasks intègre plusieurs contrôles de sécurité automatisés dans sa chaîne CI/CD. Gitleaks recherche les secrets exposés, Semgrep et Bandit analysent le code source, tandis que pip-audit et Trivy contrôlent les dépendances et les images Docker. La génération d'un SBOM permet également de conserver un inventaire des composants logiciels.
+
+Cependant, certaines exigences nécessitent encore des améliorations. La revue obligatoire du code doit être imposée par les règles de protection GitHub, les permissions des pipelines doivent respecter le principe du moindre privilège et la conservation des preuves doit être vérifiée sur une durée minimale de 90 jours.
+
+Enfin, un contrôle DAST avec OWASP ZAP doit être ajouté après le déploiement en recette afin de compléter les analyses statiques et de détecter les vulnérabilités exploitables à l'exécution.
+
+
 ## Jour 4 – DAST, non-régression, performance du pipeline
