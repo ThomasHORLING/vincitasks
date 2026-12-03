@@ -635,15 +635,16 @@ Un problème au niveau du Smoke Test a été identifièe, il y avait une erreur 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
 
+
 ## 7. TP 3A – Détection et gestion des secrets
 
 
 
 ### Captures du TP3/A
 
-![Résultats de l’analyse Gitleaks](preuves/TP3/A/Preuve_TP3_gitleaks.png)
+![Résultats de l’analyse Gitleaks](/preuves/TP3/A/preuve_TP3_gitleaks.png)
 
-![Résultats de l’analyse Bandit](preuves/TP3/A/Preuve_TP3_bandit.png)
+![Résultats de l’analyse Bandit](/preuves/TP3/A/Preuve_TP3_bandit.png)
 
 ### 7.1. Inventaire des secrets avec Gitleaks
 
@@ -791,7 +792,7 @@ La décision retenue serait donc de révoquer d'abord les secrets compromis et d
 
 ### Captures complémentaires du TP3/A
 
-![Configuration de sécurité du dépôt](preuves/TP3/A/Preuve_TP3_code_security.png)
+![Configuration de sécurité du dépôt](/preuves/TP3/A/Preuve_TP3_code_security.png)
 
 ### 7.4. Externalisation des secrets
 
@@ -918,9 +919,9 @@ Cette méthode permet d'éviter que les mêmes anciennes détections bloquent sy
 
 Il reste toutefois important de rappeler que `.gitleaksignore` ne supprime pas les secrets et ne les révoque pas. Il permet uniquement d'ignorer certaines détections lors des analyses.
 
-![Gitleaks bloque un commit contenant un faux secret](preuves/TP3/A/Preuve_TP3_rouge_precommit.png)
+![Gitleaks bloque un commit contenant un faux secret](/preuves/TP3/A/Preuve_TP3_rouge_precommit.png)
 
-![Détection Gitleaks en échec](preuves/TP3/A/Preuve_TP3_rouge_gitleaks.png)
+![Détection Gitleaks en échec](/preuves/TP3/A/Preuve_TP3_rouge_gitleaks.png)
 
 #### 7.5.4. Mise en place de pre-commit
 
@@ -945,7 +946,7 @@ Lorsque le secret est détecté, le hook refuse le commit. Cela permet d'empêch
 
 
 
-![Paramètres de sécurité du dépôt GitHub](preuves/TP3/A/Preuve_TP3_code_security.png)
+![Paramètres de sécurité du dépôt GitHub](/preuves/TP3/A/Preuve_TP3_code_security.png)
 
 #### 7.5.5. Activation de la protection des secrets sur GitHub
 
@@ -1034,9 +1035,9 @@ Cette méthode permet de mieux séparer les expressions GitHub Actions des comma
 
 ### Autres preuves du TP3/A
 
-![Alerte Dependabot sur une Pull Request](preuves/TP3/A/preuve_TP3_dependabot_pr.png)
+![Alerte Dependabot sur une Pull Request](/preuves/TP3/A/preuve_TP3_dependabot_pr.png)
 
-![Alertes Dependabot du dépôt](preuves/TP3/A/preuve_TP3_dependabot.png)
+![Alertes Dependabot du dépôt](/preuves/TP3/A/preuve_TP3_dependabot.png)
 
 ### 7.7. Difficultés rencontrées
 
@@ -1049,9 +1050,6 @@ Une autre difficulté concernait la présence des anciennes valeurs dans l'histo
 La mise en place de `.gitleaksignore` a également demandé une attention particulière, car les empreintes doivent correspondre exactement à celles fournies par le rapport d'analyse.
 
 Enfin, la configuration des workflows GitHub Actions a nécessité plusieurs adaptations, notamment concernant les permissions, les variables d'environnement et l'épinglage des actions par SHA complet.
-
-
-
 
 ### 7.8. Compléter le workflow de sécurité avec les analyses SAST, SCA et image
 
@@ -1078,9 +1076,9 @@ Le workflow est organisé autour des cinq jobs suivants :
 | `sca` | pip-audit et Trivy | Vérifie les dépendances Python et les vulnérabilités du système de fichiers. | Oui |
 | `image` | Docker et Trivy | Construit et analyse l'image, puis génère un SBOM. | Oui |
 
-![Résultats de l’analyse Semgrep](preuves/TP3/B/preuve_TP3B_Semgrep.png)
+![Résultats de l’analyse Semgrep](/preuves/TP3/B/preuve_TP3B_Semgrep.png)
 
-![Résultats Code Scanning](preuves/TP3/B/preuve_TP3B_code_scanning.png)
+![Résultats Code Scanning](/preuves/TP3/B/preuve_TP3B_code_scanning.png)
 
 #### 7.8.1. Analyse SAST avec Semgrep
 
@@ -1096,15 +1094,7 @@ Cette étape permet de centraliser les résultats de l'analyse dans GitHub et, s
 
 [Voir le workflow security.yml](/.github/workflows/security.yml)
 
-**Preuve : exécution du job Semgrep et génération du rapport SARIF**
-
-
-
-**Preuve : résultats Semgrep dans Security / Code scanning**
-
-
-
-![Résultat du job Bandit dans le pipeline](preuves/TP3/B/preuve_TP3B_bandit_pipeline.png)
+![Résultat du job Bandit dans le pipeline](/preuves/TP3/B/preuve_TP3B_bandit_pipeline.png)
 
 #### 7.8.2. Analyse du code Python avec Bandit
 
@@ -1136,7 +1126,7 @@ Les numéros de ligne peuvent évoluer lorsque le code est modifié. Les gravit�
 
 
 
-![Résultats de l’analyse SCA](preuves/TP3/B/preuve_Tp3B_SCA.png)
+![Résultats de l’analyse SCA](/preuves/TP3/B/preuve_Tp3B_SCA.png)
 
 #### 7.8.3. Analyse des dépendances avec pip-audit et Trivy
 
@@ -1198,7 +1188,7 @@ Les images Docker utilisées directement dans des commandes `docker run`, comme 
 
 ### Captures du TP3/B – contrôles de fusion
 
-![Status checks du pipeline](preuves/TP3/B/preuve_TP3B_status_check.png)
+![Status checks du pipeline](/preuves/TP3/B/preuve_TP3B_status_check.png)
 
 ### 7.9. Rendre les contrôles de sécurité obligatoires sur main
 
@@ -1219,9 +1209,7 @@ Les contrôles doivent d'abord avoir été exécutés au moins une fois pour app
 
 
 
-
-
-![Résultats Code Scanning](preuves/TP3/B/preuve_TP3B_code_scanning.png)
+![Résultats Code Scanning](/preuves/TP3/B/preuve_TP3B_code_scanning.png)
 
 #### 7.9.1. Exécution sur le code actuel et analyse des résultats
 
@@ -1242,18 +1230,6 @@ Les résultats de `pip-audit`, de Trivy et les éventuelles nouvelles alertes Se
 
 Il faut également distinguer les alertes historiques déjà identifiées des résultats de la nouvelle exécution. Les numéros de ligne et les résultats peuvent changer si le code a été modifié entre les analyses.
 
-**Preuve : exécution complète du workflow Security avec les résultats des cinq jobs**
-
-
-
-**Preuve : onglet Security / Code scanning**
-
-
-
-**Preuve : status checks obligatoires et résultat bloquant sur la Pull Request**
-
-
-
 #### 7.9.2. État du dépôt et vérifications restantes
 
 Lors de la consultation du dépôt public `vincitasks` sur la branche `main`, le fichier `security.yml` publié contenait encore le job Gitleaks avec les déclencheurs `push` et `pull_request`. Le workflow complet avec les cinq jobs et les déclencheurs hebdomadaire et manuel n'était donc pas encore visible sur cette branche au moment de la vérification.
@@ -1264,77 +1240,85 @@ En revanche, les résultats effectifs de la nouvelle exécution (Semgrep, Bandit
 
 Cette distinction est importante pour que le rapport présente fidèlement les opérations réellement réalisées et ne confonde pas une configuration préparée avec une configuration déjà publiée et vérifiée.
 
+## Captures d’écran du TP3
 
-1. Problèmes détectés par Bandit (SAST)
-Bandit a détecté 3 problèmes de sévérité moyenne.
-N°	Identifiant	Fichier / ligne	Problème détecté	Sévérité
-1	B104	wsgi.py:6	Utilisation de 0.0.0.0, qui expose le serveur sur toutes les interfaces réseau.	Medium
-2	B608	app/routes.py:68	Construction d'une requête SQL par concaténation de chaînes, pouvant entraîner une injection SQL.	Medium
-3	B506	app/routes.py:76	Utilisation de yaml.load() avec yaml.Loader, permettant potentiellement le chargement d'objets Python dangereux.	Medium
+Toutes les captures fournies sont référencées ci-dessous avec un chemin commençant par `/preuves/`, depuis la racine du dépôt.
 
-2. Vulnérabilités des dépendances Python (pip-audit)
-L'analyse a remonté 25 occurrences de vulnérabilités dans 4 dépendances. Certaines vulnérabilités sont répétées dans le résultat.
-N°	Bibliothèque	Version installée	Identifiant(s) de vulnérabilité	Version(s) corrective(s) indiquée(s)
-4	Flask	3.0.3	PYSEC-2026-2151	3.1.3
-5	Werkzeug	3.0.3	PYSEC-2026-2045	3.0.6
-6	Werkzeug	3.0.3	PYSEC-2026-1860	3.0.6
-7	Werkzeug	3.0.3	PYSEC-2026-2046	3.1.4
-8	Werkzeug	3.0.3	PYSEC-2026-2044	3.1.5
-9	Werkzeug	3.0.3	PYSEC-2026-2320	3.1.6
-10	Werkzeug	3.0.3	PYSEC-2026-3417	3.0.6
-11	Werkzeug	3.0.3	PYSEC-2026-4312	3.1.9
-12	Jinja2	3.1.4	PYSEC-2026-1475	3.1.5
-13	Jinja2	3.1.4	PYSEC-2026-1472	3.1.5
-14	Jinja2	3.1.4	PYSEC-2026-1471	3.1.6
-15	Requests	2.31.0	PYSEC-2026-1873	2.32.0
-16	Requests	2.31.0	PYSEC-2026-1872	2.32.4
-17	Requests	2.31.0	PYSEC-2026-2275	2.33.0
+### TP3/A – Secrets, configuration et contrôles du dépôt
 
-Les lignes répétées dans ton résultat pip-audit ne sont pas reprises ici comme de nouvelles vulnérabilités distinctes.
-3. Vulnérabilité système détectée par Trivy
-Trivy a identifié une vulnérabilité dans une bibliothèque système de l'image Docker.
-N°	Bibliothèque	Identifiant CVE	Version installée	Version corrigée	Sévérité
-18	libzstd1	CVE-2026-124851	1.5.7+dfsg-1	1.5.7+dfsg-1+deb13u1	HIGH
+![Résultats de l’analyse Bandit](/preuves/TP3/A/Preuve_TP3_bandit.png)
 
-Description : vulnérabilité de divulgation d'informations liée à un tampon non initialisé dans Zstandard.
-4. Secret détecté par Trivy
-N°	Fichier / ligne	Type de secret	Identifiant de détection	Sévérité
-19	app/config.py:13	Clé d'accès AWS (AWS Access Key ID)	aws-access-key-id	CRITICAL
+![Configuration Code Security du dépôt](/preuves/TP3/A/Preuve_TP3_code_security.png)
 
-Description : une valeur ressemblant à une clé d'accès AWS est intégrée directement dans le code source comme valeur par défaut d'une variable d'environnement.
+![Alerte Dependabot sur une Pull Request](/preuves/TP3/A/preuve_TP3_dependabot_pr.png)
 
-Risque : si cette clé est réelle et active, elle pourrait permettre un accès non autorisé aux ressources associées.
+![Alertes Dependabot du dépôt](/preuves/TP3/A/preuve_TP3_dependabot.png)
 
-5. Récapitulatif général
-Outil	Catégorie	Nombre de problèmes / occurrences	Sévérité
-Bandit	Code Python	3	3 Medium
-pip-audit	Dépendances Python	25 occurrences, 17 avis distincts	À vérifier individuellement
-Trivy	Bibliothèques système Docker	1	1 High
-Trivy	Détection de secrets	1	1 Critical
+![Résultats de l’analyse Gitleaks](/preuves/TP3/A/preuve_TP3_gitleaks.png)
 
-Bilan de l'analyse
-22
-Problèmes ou avis distincts recensés en regroupant les doublons pip-audit (3 Bandit + 17 avis pip-audit + 1 CVE système + 1 secret).
+![Détection Gitleaks en échec](/preuves/TP3/A/Preuve_TP3_rouge_gitleaks.png)
 
-Problèmes Bandit
+![Blocage d’un commit par pre-commit](/preuves/TP3/A/Preuve_TP3_rouge_precommit.png)
 
-3
+### TP3/B – Pipeline SAST, SCA, image Docker et contrôles de fusion
 
-Avis pip-audit distincts
+![Résultat Bandit dans le pipeline](/preuves/TP3/B/preuve_TP3B_bandit_pipeline.png)
 
-17
+![Blocage de la fusion d’une Pull Request](/preuves/TP3/B/preuve_TP3B_Blocage_Merge.png)
 
-CVE système Trivy
+![Résultats GitHub Code Scanning](/preuves/TP3/B/preuve_TP3B_code_scanning.png)
 
-1
+![Analyse de l’image Docker](/preuves/TP3/B/preuve_TP3B_Image_docker.png)
 
-Secret critique Trivy
+![Résultats de l’analyse SCA](/preuves/TP3/B/preuve_Tp3B_SCA.png)
 
-1
+![Résultats de l’analyse Semgrep](/preuves/TP3/B/preuve_TP3B_Semgrep.png)
 
+![Status checks du pipeline](/preuves/TP3/B/preuve_TP3B_status_check.png)
 
-Remarque : les 22 éléments correspondent aux détections distinctes dans les sorties fournies, pas nécessairement à 22 failles exploitables indépendamment. Les niveaux de sévérité des avis pip-audit ne figurent pas dans ton extrait : il ne faut donc pas leur attribuer arbitrairement un niveau HIGH ou CRITICAL .
+### TP3/C – Pipeline de sécurité
 
+![Pipeline de sécurité TP3/C au vert](/preuves/TP3/C/Preuve_TP3C_Pipeline%20s%C3%A9curit%C3%A9%20en%20vert.png)
+
+## Synthèse des problèmes de sécurité détectés
+
+Le tableau ci-dessous regroupe les problèmes relevés dans les analyses Gitleaks, Bandit, pip-audit et Trivy, ainsi que l’avertissement relatif aux actions GitHub modifiables. Les versions correctives sont celles indiquées dans les résultats fournis.
+
+| Outil | Fichier / composant | Identifiant | Problème détecté | Sévérité / statut | Correction ou action indiquée |
+|---|---|---|---|---|---|
+| Gitleaks | `app/config.py`, ligne 10 (rapport initial) | `generic-api-key` | Valeur ressemblant à un identifiant associé au stockage, potentiellement utilisable pour accéder à un service externe. | À traiter comme un secret réel tant que sa révocation n’est pas confirmée. | Révoquer/remplacer la clé si elle est active, la stocker dans un secret ou une variable d’environnement et examiner l’historique Git. |
+| Bandit | `wsgi.py:6` | B104 | Écoute sur `0.0.0.0`, donc sur toutes les interfaces réseau. | Medium dans le récapitulatif des résultats. | Restreindre l’interface d’écoute selon le contexte de déploiement. |
+| Bandit | `app/config.py:8` | B105 | Chaîne ressemblant à un mot de passe ou à une clé secrète codée en dur. | Alerte présente dans l’inventaire initial ; gravité non précisée dans le récapitulatif final. | Externaliser la valeur dans une variable d’environnement ou un gestionnaire de secrets. |
+| Bandit | `app/config.py:10` | B105 | Autre chaîne ressemblant à un secret codé en dur. | Alerte présente dans l’inventaire initial ; gravité non précisée dans le récapitulatif final. | Externaliser la valeur et révoquer le secret s’il est réel et actif. |
+| Bandit | `app/routes.py:68` (rapport initial) | B608 | Construction d’une requête SQL par concaténation de chaînes, pouvant entraîner une injection SQL. | Medium dans le récapitulatif des résultats. | Utiliser des requêtes paramétrées plutôt que concaténer les valeurs. |
+| Bandit | `app/routes.py:76` (rapport initial) | B506 | Utilisation de `yaml.load()` avec `yaml.Loader`, pouvant permettre le chargement d’objets Python dangereux depuis des données non fiables. | Medium dans le récapitulatif des résultats. | Utiliser un chargement sûr adapté aux données non fiables. |
+| pip-audit | Flask `3.0.3` | `PYSEC-2026-2151` | Vulnérabilité signalée dans Flask. | Sévérité non fournie dans l’extrait. | Version corrective indiquée : `3.1.3`. |
+| pip-audit | Werkzeug `3.0.3` | `PYSEC-2026-2045` | Vulnérabilité signalée dans Werkzeug. | Sévérité non fournie dans l’extrait. | Version corrective indiquée : `3.0.6`. |
+| pip-audit | Werkzeug `3.0.3` | `PYSEC-2026-1860` | Vulnérabilité signalée dans Werkzeug. | Sévérité non fournie dans l’extrait. | Version corrective indiquée : `3.0.6`. |
+| pip-audit | Werkzeug `3.0.3` | `PYSEC-2026-2046` | Vulnérabilité signalée dans Werkzeug. | Sévérité non fournie dans l’extrait. | Version corrective indiquée : `3.1.4`. |
+| pip-audit | Werkzeug `3.0.3` | `PYSEC-2026-2044` | Vulnérabilité signalée dans Werkzeug. | Sévérité non fournie dans l’extrait. | Version corrective indiquée : `3.1.5`. |
+| pip-audit | Werkzeug `3.0.3` | `PYSEC-2026-2320` | Vulnérabilité signalée dans Werkzeug. | Sévérité non fournie dans l’extrait. | Version corrective indiquée : `3.1.6`. |
+| pip-audit | Werkzeug `3.0.3` | `PYSEC-2026-3417` | Vulnérabilité signalée dans Werkzeug. | Sévérité non fournie dans l’extrait. | Version corrective indiquée : `3.0.6`. |
+| pip-audit | Werkzeug `3.0.3` | `PYSEC-2026-4312` | Vulnérabilité signalée dans Werkzeug. | Sévérité non fournie dans l’extrait. | Version corrective indiquée : `3.1.9`. |
+| pip-audit | Jinja2 `3.1.4` | `PYSEC-2026-1475` | Vulnérabilité signalée dans Jinja2. | Sévérité non fournie dans l’extrait. | Version corrective indiquée : `3.1.5`. |
+| pip-audit | Jinja2 `3.1.4` | `PYSEC-2026-1472` | Vulnérabilité signalée dans Jinja2. | Sévérité non fournie dans l’extrait. | Version corrective indiquée : `3.1.5`. |
+| pip-audit | Jinja2 `3.1.4` | `PYSEC-2026-1471` | Vulnérabilité signalée dans Jinja2. | Sévérité non fournie dans l’extrait. | Version corrective indiquée : `3.1.6`. |
+| pip-audit | Requests `2.31.0` | `PYSEC-2026-1873` | Vulnérabilité signalée dans Requests. | Sévérité non fournie dans l’extrait. | Version corrective indiquée : `2.32.0`. |
+| pip-audit | Requests `2.31.0` | `PYSEC-2026-1872` | Vulnérabilité signalée dans Requests. | Sévérité non fournie dans l’extrait. | Version corrective indiquée : `2.32.4`. |
+| pip-audit | Requests `2.31.0` | `PYSEC-2026-2275` | Vulnérabilité signalée dans Requests. | Sévérité non fournie dans l’extrait. | Version corrective indiquée : `2.33.0`. |
+| Trivy | Bibliothèque système `libzstd1` | `CVE-2026-124851` | Vulnérabilité de divulgation d’informations liée à un tampon non initialisé dans Zstandard. Version installée : `1.5.7+dfsg-1`. | HIGH. | Version corrigée indiquée : `1.5.7+dfsg-1+deb13u1`. |
+| Trivy | `app/config.py:13` | `aws-access-key-id` | Valeur ressemblant à une clé d’accès AWS intégrée comme valeur par défaut d’une variable d’environnement. | CRITICAL. | Si la clé est réelle, la révoquer immédiatement, en générer une nouvelle et examiner les accès associés. Ne pas recopier la valeur dans le rapport. |
+| GitHub Advanced Security | `.github/workflows/security.yml` et références d’actions | `github-actions-mutable-action-tag` | Certaines actions externes sont référencées par des tags modifiables (`@v3`, `@v4`, etc.). Le code exécuté pourrait changer sans modification du workflow. | Avertissement de sécurisation de la chaîne d’approvisionnement ; ce n’est pas une CVE de l’application. | Épingler chaque action sur un SHA complet vérifié et conserver un commentaire indiquant la version. |
+| Analyse de couverture | Pipeline de sécurité | DAST absent | Aucun contrôle DAST automatisé n’est identifié dans les workflows examinés. | Contrôle manquant, pas une vulnérabilité applicative confirmée. | Ajouter OWASP ZAP après le déploiement en environnement de recette. |
+
+### Précisions sur le décompte des résultats
+
+- Le récapitulatif fourni indique **25 occurrences pip-audit** et **17 avis distincts**.
+- La liste détaillée reproduite dans le même document contient **14 identifiants PYSEC distincts** : 1 pour Flask, 7 pour Werkzeug, 3 pour Jinja2 et 3 pour Requests.
+- Le document source annonce également **22 problèmes ou avis distincts** : 3 Bandit + 17 avis pip-audit + 1 CVE système + 1 secret. Ce total reprend donc le chiffre de 17 avis pip-audit du récapitulatif, alors que la liste détaillée visible en énumère 14. Cette différence est signalée ici plutôt que corrigée sans disposer du rapport brut complet.
+- L’inventaire Bandit initial mentionne aussi deux alertes B105 dans `app/config.py`. Le récapitulatif final des trois problèmes Medium ne les reprend pas dans son décompte. Elles restent donc listées séparément ci-dessus.
+- Les niveaux de sévérité des avis pip-audit ne figurent pas dans l’extrait fourni : aucune sévérité HIGH ou CRITICAL ne leur est attribuée ici.
+- Les lignes peuvent évoluer lorsque le code est modifié ; les références de ligne doivent être rapprochées du rapport correspondant à chaque exécution.
 
 ## Tableau de conformité des règles de sécurité – VinciTasks
 
