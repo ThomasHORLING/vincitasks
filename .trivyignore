@@ -1,0 +1,12 @@
+
+# .trivyignore
+#
+# EXCEPTION FICTIVE - NE CORRESPOND PAS À UNE VULNÉRABILITÉ RÉELLE
+#
+# Identifiant : CVE-2099-12345
+# Justification : exception temporaire fictive créée dans le cadre
+#                 du TP afin de démontrer la gestion des exceptions Trivy.
+# Validé par : Responsable sécurité (validation fictive)
+# Date d'expiration : 2026-12-30
+#
+CVE-2099-12345
