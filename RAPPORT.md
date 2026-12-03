@@ -1278,7 +1278,7 @@ Toutes les captures fournies sont référencées ci-dessous avec un chemin comme
 
 ### TP3/C – Pipeline de sécurité
 
-![Pipeline de sécurité TP3/C au vert](/preuves/TP3/C/Preuve_TP3C_Pipeline%20s%C3%A9curit%C3%A9%20en%20vert.png)
+![Pipeline de sécurité TP3/C au vert](/preuves/TP3/C/Preuv_TP3C_Pipeline_au_vert.png)
 
 ## Synthèse des problèmes de sécurité détectés
 
